@@ -49,7 +49,7 @@ if ($Undo) {
     }
     Invoke-Step 'Wake timers back on (AC)' { & powercfg /setacvalueindex SCHEME_CURRENT SUB_SLEEP RTCWAKE 1 | Out-Null; & powercfg /setactive SCHEME_CURRENT | Out-Null }
     if (Get-MpComputerStatus -ErrorAction SilentlyContinue) {
-        Invoke-Step 'Defender scan settings back to defaults' { Set-MpPreference -ScanAvgCPULoadFactor 50 -ScanScheduleTime ([TimeSpan]'02:00:00') -ScanScheduleQuickScanTime ([TimeSpan]'02:00:00') -ErrorAction Stop }
+        Invoke-Step 'Defender scan settings back to defaults' { $two = [DateTime]::ParseExact('02:00', 'HH:mm', $null); Set-MpPreference -ScanAvgCPULoadFactor 50 -ScanScheduleTime $two -ScanScheduleQuickScanTime $two -ErrorAction Stop }
     }
 } else {
     Write-Host "Show safety: moving background work to $hhmm and blocking interruptions..."
@@ -81,7 +81,7 @@ if ($Undo) {
     $mp = Get-MpComputerStatus -ErrorAction SilentlyContinue
     if ($mp -and (-not $mp.AMRunningMode -or $mp.AMRunningMode -eq 'Normal')) {
         Invoke-Step "Defender scans at $hhmm, low CPU, only when idle, no catch-up scans" {
-            Set-MpPreference -ScanScheduleTime ([TimeSpan]$hhmm) -ScanScheduleQuickScanTime ([TimeSpan]$hhmm) `
+            Set-MpPreference -ScanScheduleTime $at -ScanScheduleQuickScanTime $at `
                 -ScanAvgCPULoadFactor 20 -ScanOnlyIfIdleEnabled $true `
                 -DisableCatchupFullScan $true -DisableCatchupQuickScan $true -ErrorAction Stop
         }
