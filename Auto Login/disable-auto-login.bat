@@ -1,5 +1,5 @@
 @echo off
-:: Disable Windows Auto-Login - removes stored password from registry
+:: Disable Windows Auto-Login - removes the stored password (encrypted LSA secret and any plain-text copy)
 :: Run as Administrator.
 
 net session >nul 2>&1
@@ -13,6 +13,7 @@ set "KEY=HKLM\SOFTWARE\Microsoft\Windows NT\CurrentVersion\Winlogon"
 
 reg add "%KEY%" /v AutoAdminLogon /t REG_SZ /d "0" /f >nul
 reg delete "%KEY%" /v DefaultPassword /f >nul 2>&1
+powershell -NoProfile -ExecutionPolicy Bypass -Command ". '%~dp0lsa-secret.ps1'; [void](Clear-LsaSecret 'DefaultPassword')"
 
 echo Auto-login has been DISABLED. You will need to enter your password again.
-pause
+if not defined SETUPTOOLS_GUI pause

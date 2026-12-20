@@ -22,9 +22,10 @@ echo ============================================
 echo    Windows Auto-Login Setup
 echo ============================================
 echo.
-echo SECURITY WARNING: Your password will be stored
-echo in the registry. Anyone with PC access could
-echo read it. Use only on a trusted machine.
+echo Your password is saved encrypted with Microsoft
+echo Sysinternals Autologon ^(not in plain text^).
+echo Administrators on this PC can still recover it,
+echo so use only on a trusted machine.
 echo.
 echo Password is entered in the next step so special
 echo characters ^(%% ^! ^& etc.^) are stored correctly.
@@ -75,10 +76,11 @@ set "WL_DOMAIN=%DOMAIN%"
 echo.
 echo Enter your Windows password when prompted...
 echo.
-:: Checks the password, then writes the registry. Exit 0 = ok, 2 = password rejected, 3 = registry failed.
+:: Checks the password, then runs Autologon. Exit 0 = ok, 2 = password rejected, 3 = setup failed, 4 = Autologon not available.
 powershell -NoProfile -ExecutionPolicy Bypass -File "%~dp0set-auto-login.ps1"
 set "RC=%errorlevel%"
 if "%RC%"=="2" goto :done
+if "%RC%"=="4" goto :done
 if not "%RC%"=="0" goto :reg_fail
 
 echo.
@@ -89,7 +91,7 @@ goto :done
 :reg_fail
 if "%RC%"=="0" set "RC=1"
 echo.
-echo Registry update failed. Common causes:
+echo Auto-login setup failed. Common causes:
 echo   - Not run as Administrator (right-click ^> Run as administrator)
 echo   - Domain name or username wrong for domain-joined PCs
 echo   - Microsoft account: use your actual Windows password, not PIN

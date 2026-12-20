@@ -65,8 +65,8 @@ For the Microsoft account screen during a fresh install, see **Windows Install**
 - **enable-backup-prompts.bat** — Undo.
 
 ### Auto Login
-- **enable-auto-login.bat** — Store credentials so Windows logs in automatically after reboot (registry). Checks the password before saving it (3 tries), turns off the Windows 11 "Windows Hello only" setting that blocks auto-login, and reports failure to the GUI. *Run as Administrator.*
-- **disable-auto-login.bat** — Remove stored auto-login and turn the feature off.
+- **enable-auto-login.bat** — Windows logs in automatically after reboot. Checks the password first (3 tries), then saves it **encrypted** (LSA secret) with Microsoft Sysinternals Autologon, never in plain text, and removes any plain-text copy left by older versions (re-run it on PCs set up before). Autologon is downloaded from Microsoft and its signature checked; on an offline PC put `Autologon64.exe` (from https://download.sysinternals.com/files/AutoLogon.zip) in the Auto Login folder. Also turns off the Windows 11 "Windows Hello only" setting that blocks auto-login and reports failure to the GUI. Administrators can still recover the password, so use a dedicated account. *Run as Administrator.*
+- **disable-auto-login.bat** — Turns auto-login off and deletes the saved password (encrypted and any plain-text copy).
 
 ### Auto Do Not Disturb
 - **enable-auto-dnd.bat** — Do Not Disturb all day, every day. Windows' own DND schedule can't cover a full 24 hours, so this turns toast notifications off instead (Notifications master switch + the "Turn off toast notifications" user policy). It stays set after restarts, so nothing runs at startup; it also removes the old `DoNotDisturb.bat` from Startup, which Windows could flag with a prompt at logon.
