@@ -31,47 +31,59 @@ echo Password is entered in the next step so special
 echo characters ^(%% ^! ^& etc.^) are stored correctly.
 echo.
 
-set /p "USERNAME=Enter your Windows username: "
+set "WL_USERNAME="
+set "WL_DOMAIN="
 
-if "%USERNAME%"=="" (
-    echo Username cannot be empty.
-    pause
-    exit /b 1
+:: Default to the account signed in at the screen (not the admin account used to elevate).
+set "CUR_USER="
+set "CUR_DOMAIN="
+for /f "tokens=1,2 delims=\" %%a in ('powershell -NoProfile -Command "(Get-CimInstance Win32_ComputerSystem).UserName" 2^>nul') do (
+    set "CUR_DOMAIN=%%a"
+    set "CUR_USER=%%b"
 )
+if not defined CUR_USER (
+    set "CUR_USER=%USERNAME%"
+    set "CUR_DOMAIN=%USERDOMAIN%"
+)
+echo Auto-login account: %CUR_DOMAIN%\%CUR_USER% ^(signed in now^)
+set "TYPED_USER="
+set /p "TYPED_USER=Press Enter to use it, or type a different username: "
+if not defined TYPED_USER (
+    set "WL_USERNAME=%CUR_USER%"
+    set "WL_DOMAIN=%CUR_DOMAIN%"
+    goto :have_account
+)
+set "WL_USERNAME=%TYPED_USER%"
 
 echo.
-:: Detect if PC is domain-joined (Windows Home is never domain-joined)
+:: Different account: work out Local vs Domain (Windows Home is never domain-joined)
 set "ACCT_TYPE="
-for /f "tokens=2 delims= " %%a in ('wmic computersystem get partofdomain 2^>nul ^| findstr /i "TRUE FALSE"') do set "PART_OF_DOMAIN=%%a"
-if /i "%PART_OF_DOMAIN%"=="TRUE" (
-    echo This PC is joined to a domain. Is your logon a DOMAIN account?
+set "PART_OF_DOMAIN="
+for /f %%a in ('powershell -NoProfile -Command "(Get-CimInstance Win32_ComputerSystem).PartOfDomain" 2^>nul') do set "PART_OF_DOMAIN=%%a"
+if /i "%PART_OF_DOMAIN%"=="True" (
+    echo This PC is joined to a domain. Is %WL_USERNAME% a DOMAIN account?
     echo   Local  = local account on this PC only
     echo   Domain = your work/school domain account
     echo.
     set /p "ACCT_TYPE=Type L for Local, D for Domain [D]: "
     if "!ACCT_TYPE!"=="" set "ACCT_TYPE=D"
 ) else (
-    echo This PC is not domain-joined ^(Windows Home or standalone Pro^).
-    echo Using Local account.
     set "ACCT_TYPE=L"
 )
-if "%ACCT_TYPE%"=="" set "ACCT_TYPE=L"
 if /i "%ACCT_TYPE%"=="D" (
-    set /p "DOMAIN=Enter domain name (e.g. CONTOSO or company.net): "
-    if "!DOMAIN!"=="" (
+    set /p "WL_DOMAIN=Enter domain name (e.g. CONTOSO or company.net): "
+    if "!WL_DOMAIN!"=="" (
         echo Domain cannot be empty for domain accounts.
         pause
         exit /b 1
     )
-)
-if /i not "%ACCT_TYPE%"=="D" (
-    :: Local account: use computer name as domain (required by Winlogon)
-    set "DOMAIN=%COMPUTERNAME%"
+) else (
+    rem Local account: use computer name as domain (required by Winlogon)
+    set "WL_DOMAIN=%COMPUTERNAME%"
 )
 
-:: Pass to PowerShell via env (password is prompted there so special chars work)
-set "WL_USERNAME=%USERNAME%"
-set "WL_DOMAIN=%DOMAIN%"
+:have_account
+echo Using %WL_DOMAIN%\%WL_USERNAME%
 
 echo.
 echo If asked, enter your Windows password...
