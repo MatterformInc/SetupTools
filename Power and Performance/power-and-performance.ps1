@@ -9,8 +9,11 @@
   - Never sleep / hibernate / turn off display or disks on AC (disks: fewer spin-up cycles)
   - USB selective suspend off (no USB dropouts), PCIe link power saving off (GPU stability)
   - Fast Startup and hibernation off: every boot fully reinitializes drivers and the GPU
+  -Undo: back to the Balanced plan (Windows default) with Fast Startup and hibernation on.
 #>
+param([switch]$Undo)
 $HighPerf = '8c5e7fda-e8bf-4a96-9a85-a6e23a8c635c'
+$Balanced = '381b4222-f694-41f0-9685-ff5bb260df2e'
 $failures = 0
 
 function Invoke-PowerCfg([string]$Name) {
@@ -31,6 +34,20 @@ function Invoke-PowerCfg([string]$Name) {
 function Get-ActiveScheme {
     $line = & powercfg /getactivescheme 2>&1
     if ("$line" -match '([0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12})') { $Matches[1] } else { $null }
+}
+
+if ($Undo) {
+    Write-Host 'Restoring Windows default power settings...'
+    [void](Invoke-PowerCfg 'Activate Balanced plan' /setactive $Balanced)
+    [void](Invoke-PowerCfg 'Hibernation on' /hibernate on)
+    try {
+        Set-ItemProperty -Path 'HKLM:\SYSTEM\CurrentControlSet\Control\Session Manager\Power' -Name HiberbootEnabled -Value 1 -Type DWord -ErrorAction Stop
+        Write-Host '  OK      Fast Startup on'
+    } catch { Write-Host "  FAILED  Fast Startup on ($($_.Exception.Message))"; $failures++ }
+    if ((Get-ActiveScheme) -ne $Balanced) { Write-Host '  FAILED  Balanced plan is not active'; $failures++ }
+    if ($failures -gt 0) { exit 1 }
+    Write-Host 'Done. Balanced plan active; Fast Startup and hibernation on. (The High performance plan is left in the list.)'
+    exit 0
 }
 
 Write-Host 'Applying power and performance settings...'

@@ -27,53 +27,70 @@ $ConfigPath = Join-Path $Script:BasePath 'config.json'
 # single Explorer restart at the end of a run.
 # ---------------------------------------------------------------------------
 $Tools = @(
-    @{ Key = 'autoLogin';            Category = 'Session and login'; Label = 'Auto login';                  Admin = $true;  Default = $false; Script = 'Auto Login\enable-auto-login.bat'; Interactive = $true
-       Hint = 'Logs in automatically after a reboot. Asks for the password in its own window. Stores it in the registry.' }
-    @{ Key = 'noBootScreens';        Category = 'Session and login'; Label = 'Skip boot and sign-in screens'; Admin = $true; Default = $true; Script = 'Boot Interruptions\disable-boot-interruptions.bat'
+    @{ Key = 'autoLogin';            Category = 'Session and login'; Label = 'Auto login';                  Admin = $true;  Default = $false; Script = 'Auto Login\enable-auto-login.bat'; Undo = 'Auto Login\disable-auto-login.bat'; Interactive = $true
+       Hint = 'Logs in automatically after a reboot. Asks for the password in its own window (skipped if the account has none) and saves it encrypted, never in plain text.' }
+    @{ Key = 'noBootScreens';        Category = 'Session and login'; Label = 'Skip boot and sign-in screens'; Admin = $true; Default = $true; Script = 'Boot Interruptions\disable-boot-interruptions.bat'; Undo = 'Boot Interruptions\enable-boot-interruptions.bat'
        Hint = 'For every user: no Startup Repair after power loss, no "finish setting up" / account / backup / privacy screens after updates, no Windows Hello setup prompt, no first sign-in animation, no Ctrl+Alt+Del.' }
     @{ ReadOnly = $true; Key = 'localAccount';         Category = 'Session and login'; Label = 'Offline (local) account';     Admin = $false; Default = $true;  Script = 'Microsoft Account\switch-to-local-account.bat'
        Hint = 'Checks the signed-in user is a local account. If it is a Microsoft account, opens Settings > Your info with the "Sign in with a local account instead" steps (Windows has no command for this).' }
-    @{ Key = 'noAccountPrompts';     Category = 'Session and login'; Label = 'Stop Microsoft account prompts'; Admin = $false; Default = $true; Script = 'Microsoft Account\stop-account-prompts.bat'
+    @{ Key = 'noAccountPrompts';     Category = 'Session and login'; Label = 'Stop Microsoft account prompts'; Admin = $false; Default = $true; Script = 'Microsoft Account\stop-account-prompts.bat'; Undo = 'Microsoft Account\allow-account-prompts.bat'
        Hint = 'Turns off "Let''s finish setting up your device" and sign-in nags after updates. For the setup screen itself, use Windows Install\make-autounattend.bat on the install USB.' }
-    @{ Key = 'noBackupPrompts';      Category = 'Session and login'; Label = 'Opt out of backup prompts';   Admin = $true;  Default = $true;  Script = 'Backup Prompts\disable-backup-prompts.bat'; RestartsExplorer = $true
+    @{ Key = 'noBackupPrompts';      Category = 'Session and login'; Label = 'Opt out of backup prompts';   Admin = $true;  Default = $true;  Script = 'Backup Prompts\disable-backup-prompts.bat'; Undo = 'Backup Prompts\enable-backup-prompts.bat'; RestartsExplorer = $true
        Hint = 'Blocks OneDrive folder backup (Desktop/Documents/Pictures), stops Windows Backup settings sync and its prompts, and hides backup nudges in Explorer and Start.' }
-    @{ Key = 'autoDnd';              Category = 'Session and login'; Label = 'Do Not Disturb, 24/7';        Admin = $false; Default = $false; Script = 'Auto Do Not Disturb\enable-auto-dnd.bat'; RestartsExplorer = $true
+    @{ Key = 'autoDnd';              Category = 'Session and login'; Label = 'Do Not Disturb, 24/7';        Admin = $false; Default = $false; Script = 'Auto Do Not Disturb\enable-auto-dnd.bat'; Undo = 'Auto Do Not Disturb\disable-auto-dnd.bat'; RestartsExplorer = $true
        Hint = 'Turns notifications off all day. Stays set after restarts; nothing runs at startup.' }
-    @{ Key = 'restartSchedule';      Category = 'Session and login'; Label = 'Daily restart';               Admin = $true;  Default = $false; Script = 'Auto Restart Schedule\schedule-restart.bat'
+    @{ Key = 'restartSchedule';      Category = 'Session and login'; Label = 'Daily restart';               Admin = $true;  Default = $false; Script = 'Auto Restart Schedule\schedule-restart.bat'; Undo = 'Auto Restart Schedule\cancel-restart.bat'
        Hint = 'Scheduled task that restarts the PC every day at the time set below. Runs as SYSTEM.' }
-    @{ Key = 'disableGameBar';       Category = 'Performance';       Label = 'Disable Game Bar / DVR';      Admin = $true;  Default = $true;  Script = 'Disable Game Bar\disable-game-bar.bat'
+    @{ Key = 'disableGameBar';       Category = 'Performance';       Label = 'Disable Game Bar / DVR';      Admin = $true;  Default = $true;  Script = 'Disable Game Bar\disable-game-bar.bat'; Undo = 'Disable Game Bar\enable-game-bar.bat'
        Hint = 'Turns off Xbox Game Bar, background recording and Game DVR.' }
-    @{ Key = 'disableInterruptions'; Category = 'Performance';       Label = 'Disable interruptions';       Admin = $false; Default = $true;  Script = 'Disable Interruptions\disable-interruptions.bat'
+    @{ Key = 'disableInterruptions'; Category = 'Performance';       Label = 'Disable interruptions';       Admin = $false; Default = $true;  Script = 'Disable Interruptions\disable-interruptions.bat'; Undo = 'Disable Interruptions\undo-disable-interruptions.bat'
        Hint = 'No sleep or display-off on AC power; no tips, suggestions or welcome screens.' }
-    @{ Key = 'powerPerformance';     Category = 'Performance';       Label = 'Power and performance';       Admin = $true;  Default = $true;  Script = 'Power and Performance\power-and-performance.bat'
+    @{ Key = 'powerPerformance';     Category = 'Performance';       Label = 'Power and performance';       Admin = $true;  Default = $true;  Script = 'Power and Performance\power-and-performance.bat'; Undo = 'Power and Performance\undo-power-and-performance.bat'
        Hint = 'High performance plan, no USB selective suspend, no PCIe link power saving.' }
-    @{ Key = 'stability';            Category = 'Performance';       Label = 'Stability';                   Admin = $true;  Default = $true;  Script = 'Stability\stability-settings.bat'; RestartsExplorer = $true
+    @{ Key = 'stability';            Category = 'Performance';       Label = 'Stability';                   Admin = $true;  Default = $true;  Script = 'Stability\stability-settings.bat'; Undo = 'Stability\undo-stability-settings.bat'; RestartsExplorer = $true
        Hint = 'Delivery Optimization off (no uploading updates to other PCs); visual effects set for performance.' }
-    @{ Key = 'defenderExclusions';   Category = 'Security';          Label = 'Defender exclusions';         Admin = $true;  Default = $true;  Script = 'Defender Exclusions\defender-exclusions-unreal-touchdesigner.bat'
+    @{ Key = 'defenderExclusions';   Category = 'Security';          Label = 'Defender exclusions';         Admin = $true;  Default = $true;  Script = 'Defender Exclusions\defender-exclusions-unreal-touchdesigner.bat'; Undo = 'Defender Exclusions\remove-defender-exclusions.bat'
        Hint = 'Excludes Unreal and TouchDesigner from Defender scans, plus any extra paths set below.' }
-    @{ Key = 'autoTimeZone';         Category = 'Desktop';           Label = 'Set time zone automatically'; Admin = $true;  Default = $true;  Script = 'Desktop Preferences\set-time-zone-automatically.bat'
+    @{ Key = 'autoTimeZone';         Category = 'Desktop';           Label = 'Set time zone automatically'; Admin = $true;  Default = $true;  Script = 'Desktop Preferences\set-time-zone-automatically.bat'; Undo = 'Desktop Preferences\set-time-zone-manually.bat'
        Hint = 'Detects the time zone and keeps the clock synced. Also turns on location services.' }
-    @{ Key = 'fileExplorerSetup';    Category = 'Desktop';           Label = 'File Explorer: extensions + Startup pin'; Admin = $false; Default = $true; Script = 'File Explorer Setup\file-explorer-setup.bat'; RestartsExplorer = $true
+    @{ Key = 'fileExplorerSetup';    Category = 'Desktop';           Label = 'File Explorer: extensions + Startup pin'; Admin = $false; Default = $true; Script = 'File Explorer Setup\file-explorer-setup.bat'; Undo = 'File Explorer Setup\undo-file-explorer-setup.bat'; RestartsExplorer = $true
        Hint = 'Shows file extensions (render.bat, not render) and pins the Startup folder to Quick Access.' }
-    @{ Key = 'taskbarMainOnly';      Category = 'Desktop';           Label = 'Taskbar on main display only'; Admin = $false; Default = $true; Script = 'Desktop Preferences\disable-taskbar-all-displays.bat'; RestartsExplorer = $true
+    @{ Key = 'taskbarMainOnly';      Category = 'Desktop';           Label = 'Taskbar on main display only'; Admin = $false; Default = $true; Script = 'Desktop Preferences\disable-taskbar-all-displays.bat'; Undo = 'Desktop Preferences\enable-taskbar-all-displays.bat'; RestartsExplorer = $true
        Hint = 'Turns off "Show my taskbar on all displays".' }
-    @{ Key = 'noWindowsClutter';     Category = 'Desktop';           Label = 'Remove widgets, search AI and tips'; Admin = $true; Default = $true; Script = 'Windows Clutter\disable-windows-clutter.bat'; RestartsExplorer = $true
-       Hint = 'For every user: no Widgets (bottom-left news/weather popup), no AI search highlights or web/Bing/cloud search results (search box kept), Copilot off, no lock-screen tips or suggestions. Undo: Windows Clutter\enable-windows-clutter.bat.' }
-    @{ Key = 'noClickToDo';          Category = 'Desktop';           Label = 'Disable Click to Do';         Admin = $true;  Default = $true;  Script = 'Windows AI\disable-click-to-do.bat'
-       Hint = 'Turns off Click to Do (Windows key + click AI actions on Copilot+ PCs) with the official policy, for all users. Harmless on PCs without it. Undo: Windows AI\enable-click-to-do.bat.' }
-    @{ Key = 'darkMode';             Category = 'Desktop';           Label = 'Dark mode';                   Admin = $false; Default = $true;  Script = 'Desktop Preferences\enable-dark-mode.bat'
+    @{ Key = 'noWindowsClutter';     Category = 'Desktop';           Label = 'Remove widgets, search AI and tips'; Admin = $true; Default = $true; Script = 'Windows Clutter\disable-windows-clutter.bat'; Undo = 'Windows Clutter\enable-windows-clutter.bat'; RestartsExplorer = $true
+       Hint = 'For every user: no Widgets (bottom-left news/weather popup), no AI search highlights or web/Bing/cloud search results (search box kept), Copilot off, no lock-screen tips or suggestions.' }
+    @{ Key = 'noClickToDo';          Category = 'Desktop';           Label = 'Disable Click to Do';         Admin = $true;  Default = $true;  Script = 'Windows AI\disable-click-to-do.bat'; Undo = 'Windows AI\enable-click-to-do.bat'
+       Hint = 'Turns off Click to Do (Windows key + click AI actions on Copilot+ PCs) with the official policy, for all users. Harmless on PCs without it.' }
+    @{ Key = 'darkMode';             Category = 'Desktop';           Label = 'Dark mode';                   Admin = $false; Default = $true;  Script = 'Desktop Preferences\enable-dark-mode.bat'; Undo = 'Desktop Preferences\enable-light-mode.bat'
        Hint = 'Sets Windows and apps to dark mode.' }
-    @{ Key = 'showSafety';           Category = 'Windows Update';    Label = 'Show safety: no background interruptions'; Admin = $true; Default = $true; Script = 'Windows Update\show-safety.bat'
-       Hint = 'For public-facing installs: Store app auto-updates off, no update restart notices, active hours at the 18 h maximum, and Windows maintenance + Defender scans moved to the daily restart / update time below (low CPU, never wakes the PC). Undo: Windows Update\undo-show-safety.bat.' }
-    @{ Key = 'noAutoUpdates';        Category = 'Windows Update';    Label = 'No automatic updates';        Admin = $true;  Default = $true;  Script = 'Windows Update\disable-auto-updates.bat'
-       Hint = 'Windows stops updating and restarting on its own, skips driver updates and stays on the current version. Update manually now and then. Undo: Windows Update\enable-auto-updates.bat.' }
-    @{ Key = 'updateWindow';         Category = 'Windows Update';    Label = 'Scheduled update window';     Admin = $true;  Default = $false; Script = 'Windows Update\scheduled-updates.bat'
+    @{ Key = 'showSafety';           Category = 'Windows Update';    Label = 'Show safety: no background interruptions'; Admin = $true; Default = $true; Script = 'Windows Update\show-safety.bat'; Undo = 'Windows Update\undo-show-safety.bat'
+       Hint = 'For public-facing installs: Store app auto-updates off, no update restart notices, active hours at the 18 h maximum, and Windows maintenance + Defender scans moved to the daily restart / update time below (low CPU, never wakes the PC).' }
+    @{ Key = 'noAutoUpdates';        Category = 'Windows Update';    Label = 'No automatic updates';        Admin = $true;  Default = $true;  Script = 'Windows Update\disable-auto-updates.bat'; Undo = 'Windows Update\enable-auto-updates.bat'
+       Hint = 'Windows stops updating and restarting on its own, skips driver updates and stays on the current version. Update manually now and then.' }
+    @{ Key = 'updateWindow';         Category = 'Windows Update';    Label = 'Scheduled update window';     Admin = $true;  Default = $false; Script = 'Windows Update\scheduled-updates.bat'; Undo = 'Windows Update\enable-auto-updates.bat'
        Hint = 'Instead of "No automatic updates": updates download in the background but install and restart ONLY at the restart / update time, on the update day set below. Still no driver updates or Windows version upgrades. Pick one of the two.' }
     @{ ReadOnly = $true; Key = 'installUsb';           Category = 'Windows Install';   Label = 'Install USB: skip Microsoft account'; Admin = $false; Default = $false; Script = 'Windows Install\make-autounattend.bat'; Interactive = $true
        Hint = 'Only for installing Windows from scratch, not for this PC. Adds autounattend.xml to a Windows install USB so setup skips "Let''s add your Microsoft account" and creates a local account. Leave the password blank. (Rufus can do the same: tick "Remove requirement for an online Microsoft account".)' }
     @{ ReadOnly = $true; Key = 'hardwareCheck';        Category = 'Hardware';          Label = 'Hardware health check';       Admin = $false; Default = $true;  Script = 'Hardware Check\check-hardware.bat'
        Hint = 'Read-only. Intel 13th/14th gen microcode, GPU PCIe width / driver / Resizable BAR, RAM speed and kits, SSD health / wear / firmware bugs / TRIM / free space, crashes and hardware errors in 30 days, power plan.' }
 )
+
+# Presets only tick boxes: anything can still be ticked or unticked before Run.
+$Presets = [ordered]@{
+    'LED wall / public install' = @{
+        Hint = 'Always-on, public-facing: auto login, daily restart, nothing pops up or updates on its own, maintenance only at the restart time.'
+        Keys = 'autoLogin', 'noBootScreens', 'localAccount', 'noAccountPrompts', 'noBackupPrompts', 'autoDnd', 'restartSchedule',
+               'disableGameBar', 'disableInterruptions', 'powerPerformance', 'stability', 'defenderExclusions', 'autoTimeZone',
+               'fileExplorerSetup', 'taskbarMainOnly', 'noWindowsClutter', 'noClickToDo', 'darkMode', 'showSafety', 'noAutoUpdates', 'hardwareCheck' }
+    'Render node' = @{
+        Hint = 'Unreal / TouchDesigner workstation or render PC: full performance, no update surprises, no auto login or daily restart.'
+        Keys = 'noBootScreens', 'localAccount', 'noAccountPrompts', 'noBackupPrompts', 'autoDnd', 'disableGameBar', 'disableInterruptions',
+               'powerPerformance', 'stability', 'defenderExclusions', 'autoTimeZone', 'fileExplorerSetup', 'taskbarMainOnly',
+               'noWindowsClutter', 'noClickToDo', 'darkMode', 'noAutoUpdates', 'hardwareCheck' }
+    'Office PC' = @{
+        Hint = 'Everyday PC: less clutter and nagging, Windows updates and power saving left alone.'
+        Keys = 'noAccountPrompts', 'disableGameBar', 'autoTimeZone', 'fileExplorerSetup', 'noWindowsClutter', 'noClickToDo', 'darkMode', 'hardwareCheck' }
+}
 
 function Get-Config {
     if (Test-Path $ConfigPath) {
@@ -100,6 +117,10 @@ function Save-Config {
     }
     $o | ConvertTo-Json -Depth 5 | Set-Content $ConfigPath -Encoding UTF8
     $lblOverall.Text = 'Defaults saved to config.json.'
+    $Script:ApplyingPreset = $true
+    $cbPreset.SelectedItem = 'Saved defaults'
+    if ($cbPreset.Items.Contains('Custom')) { $cbPreset.Items.Remove('Custom') }
+    $Script:ApplyingPreset = $false
 }
 
 function Get-DefenderPaths {
@@ -313,12 +334,28 @@ function New-TaskRow([string]$Name, [scriptblock]$Action, $Data, [int]$Index) {
     $panel.Controls.AddRange(@($icon, $title, $summary))
     $bar = New-Bar $panel ($width - 132) 14 120 6
     [void]$Script:Bars.Add($bar)
+
+    # "Fix" button: shown when the step ends yellow or red.
+    $fix = New-Object System.Windows.Forms.Button
+    $fix.Text = 'Fix ' + [char]0x25BE
+    $fix.FlatStyle = 'Flat'
+    $fix.Font = $Fonts.Small
+    $fix.BackColor = $Theme.Back
+    $fix.ForeColor = $Theme.Text
+    $fix.FlatAppearance.BorderColor = $Theme.Border
+    $fix.Location = New-Object System.Drawing.Point(($width - 74), 25)
+    $fix.Size = New-Object System.Drawing.Size(62, 24)
+    $fix.Cursor = 'Hand'
+    $fix.Visible = $false
+    $panel.Controls.Add($fix)
     $pnlTasks.Controls.Add($panel)
 
     $task = [pscustomobject]@{
         Name = $Name; Action = $Action; Data = $Data; Panel = $panel; Icon = $icon; Bar = $bar; Summary = $summary
-        Output = New-Object System.Text.StringBuilder; Status = 'pending'
+        FixButton = $fix; Output = New-Object System.Text.StringBuilder; Status = 'pending'
     }
+    $fix.Tag = $task
+    $fix.Add_Click({ param($sender) Show-FixMenu $sender.Tag $sender })
     foreach ($c in @($panel, $icon, $title, $summary)) {
         $c.Tag = $task
         $c.Add_Click({ param($sender) Show-TaskDetails $sender.Tag })
@@ -415,6 +452,9 @@ function Invoke-Task($task) {
     } else {
         Complete-Task $task 'ok' $null
     }
+    $needsFix = $task.Status -in 'warn', 'fail'
+    $task.FixButton.Visible = $needsFix
+    $task.Summary.Width = $task.Panel.Width - $(if ($needsFix) { 130 } else { 54 })
 }
 
 # Task actions. Each gets the task (tool hashtable in $t.Data) and returns an exit code.
@@ -439,12 +479,17 @@ $RunInteractive = {
 }
 $RunDefenderPaths = {
     param($t)
-    $paths = @($t.Data)
+    $paths = @($t.Data.Paths)
     $failed = 0
     for ($i = 0; $i -lt $paths.Count; $i++) {
         try {
-            Add-MpPreference -ExclusionPath $paths[$i] -ErrorAction Stop
-            Add-TaskOutput $t "Added: $($paths[$i])"
+            if ($t.Data.Remove) {
+                Remove-MpPreference -ExclusionPath $paths[$i] -ErrorAction Stop
+                Add-TaskOutput $t "Removed: $($paths[$i])"
+            } else {
+                Add-MpPreference -ExclusionPath $paths[$i] -ErrorAction Stop
+                Add-TaskOutput $t "Added: $($paths[$i])"
+            }
         } catch {
             Add-TaskOutput $t "FAILED: $($paths[$i]) ($($_.Exception.Message))"
             $failed++
@@ -476,11 +521,18 @@ function Write-SetupToolsState {
         foreach ($t in $Script:Tasks) {
             $key = if ($t.Data -is [hashtable] -and $t.Data.Key) { $t.Data.Key } else { $null }
             if (-not $key -or $t.Status -eq 'pending') { continue }
-            $steps[$key] = [ordered]@{ label = $t.Name; status = $t.Status; summary = $t.Summary.Text; at = $now }
+            # An undo that worked is recorded as "undone" so the Motive Agent doesn't read it as applied.
+            $status = if ($t.Data.Undo -and $t.Status -ne 'fail') { 'undone' } else { $t.Status }
+            $steps[$key] = [ordered]@{ label = $t.Name; status = $status; summary = $t.Summary.Text; at = $now }
+            # Both update modes share one undo: mark the other one undone too.
+            if ($status -eq 'undone' -and $key -in 'noAutoUpdates', 'updateWindow') {
+                $other = if ($key -eq 'noAutoUpdates') { 'updateWindow' } else { 'noAutoUpdates' }
+                if ($steps[$other]) { $steps[$other] = [ordered]@{ label = $t.Name; status = 'undone'; summary = $t.Summary.Text; at = $now } }
+            }
         }
         $updateMode = $null
         foreach ($k in 'noAutoUpdates', 'updateWindow') {
-            if ($steps[$k] -and $steps[$k].status -ne 'fail' -and (-not $updateMode -or $steps[$k].at -gt $steps[$updateMode].at)) { $updateMode = $k }
+            if ($steps[$k] -and $steps[$k].status -in 'ok', 'warn' -and (-not $updateMode -or $steps[$k].at -gt $steps[$updateMode].at)) { $updateMode = $k }
         }
         $commit = $null
         if (Test-Path (Join-Path $Script:BasePath '.git')) { $commit = (& git -C $Script:BasePath rev-parse --short HEAD 2>$null) }
@@ -515,6 +567,8 @@ function Start-Run {
         $tbRestartTime.Focus()
         return
     }
+    # Steps that ask questions go first, so you can answer them and walk away.
+    $selected = @($selected | Where-Object { $_.Interactive }) + @($selected | Where-Object { -not $_.Interactive })
 
     # Build the to-do list: [name, action, data]
     $plan = New-Object System.Collections.ArrayList
@@ -535,21 +589,52 @@ function Start-Run {
         }
         if ($tool.Key -eq 'defenderExclusions') {
             $paths = @(Get-DefenderPaths)
-            if ($paths.Count -gt 0) { [void]$plan.Add(@("Defender exclusions: $($paths.Count) extra path(s)", $RunDefenderPaths, $paths)) }
+            if ($paths.Count -gt 0) { [void]$plan.Add(@("Defender exclusions: $($paths.Count) extra path(s)", $RunDefenderPaths, @{ Paths = $paths })) }
         }
     }
     # The steps skip their own Explorer restarts in GUI mode; do it once at the end.
     if ($selected | Where-Object { $_.RestartsExplorer }) {
         [void]$plan.Add(@('Restart Explorer', $RunExplorerRestart, $null))
     }
-
     # Most settings fully apply only after a restart; offer one at the end unless every step was read-only.
     $changesSettings = [bool]@($selected | Where-Object { -not $_.ReadOnly }).Count
-    $btnRestart.Visible = $false
+    Invoke-Plan $plan $changesSettings
+}
 
-    $btnRun.Enabled = $false
-    $btnRun.BackColor = $Theme.Track
-    $Script:Running = $true
+# Undo the ticked steps (read-only checks have nothing to undo).
+function Start-Undo {
+    $selected = @($Tools | Where-Object { $Script:Nodes[$_.Key].Checked -and $_.Undo })
+    if ($selected.Count -eq 0) {
+        $lblOverall.Text = 'Tick the steps to undo first (read-only checks have nothing to undo).'
+        return
+    }
+    $names = ($selected | ForEach-Object { "  - $($_.Label)" }) -join "`n"
+    $answer = [System.Windows.Forms.MessageBox]::Show(
+        "Put these back to the Windows defaults?`n`n$names",
+        'SetupTools: Undo', 'YesNo', 'Question')
+    if ($answer -ne 'Yes') { return }
+
+    $plan = New-Object System.Collections.ArrayList
+    $seen = @{}
+    foreach ($tool in $selected) {
+        if ($seen[$tool.Undo]) { continue }   # e.g. both update modes share one undo
+        $seen[$tool.Undo] = $true
+        [void]$plan.Add(@("Undo: $($tool.Label)", $RunBat, (@{ Key = $tool.Key; Script = $tool.Undo; Undo = $true })))
+        if ($tool.Key -eq 'defenderExclusions') {
+            $paths = @(Get-DefenderPaths)
+            if ($paths.Count -gt 0) { [void]$plan.Add(@("Undo: Defender exclusions, $($paths.Count) extra path(s)", $RunDefenderPaths, @{ Paths = $paths; Remove = $true })) }
+        }
+    }
+    if ($selected | Where-Object { $_.RestartsExplorer }) {
+        [void]$plan.Add(@('Restart Explorer', $RunExplorerRestart, $null))
+    }
+    Invoke-Plan $plan $true
+}
+
+# Shows the plan as a to-do list and runs it.
+function Invoke-Plan($plan, [bool]$OfferRestart) {
+    $btnRestart.Visible = $false
+    Set-RunControls $false
     $pnlTasks.Controls.Clear()
     $Script:Bars.Clear()
     [void]$Script:Bars.Add($barOverall)
@@ -566,29 +651,142 @@ function Start-Run {
         $done = 0
         foreach ($task in $Script:Tasks) {
             $lblOverall.Text = "Running $($done + 1) of $($Script:Tasks.Count): $($task.Name)"
+            if ($task.Data -is [hashtable] -and $task.Data.Interactive) {
+                $lblOverall.Text = "Answer the $($task.Name) window. Everything after it runs on its own."
+            }
             Invoke-Task $task
             $done++
             Set-BarValue $barOverall (100 * $done / $Script:Tasks.Count)
         }
     } finally {
-        $btnRun.Enabled = $true
-        $btnRun.BackColor = $Theme.Accent
-        $Script:Running = $false
+        Set-RunControls $true
     }
+    Update-OverallStatus $OfferRestart
+    $firstProblem = $Script:Tasks | Where-Object { $_.Status -ne 'ok' } | Select-Object -First 1
+    if ($firstProblem) { Show-TaskDetails $firstProblem }
+    Write-SetupToolsState
+}
 
+function Set-RunControls([bool]$Enabled) {
+    $Script:Running = -not $Enabled
+    foreach ($b in @($btnRun, $btnUndo, $btnUpdate)) { $b.Enabled = $Enabled }
+    $btnRun.BackColor = if ($Enabled) { $Theme.Accent } else { $Theme.Track }
+    $cbPreset.Enabled = $Enabled
+}
+
+function Update-OverallStatus([bool]$OfferRestart) {
     $failed = @($Script:Tasks | Where-Object Status -eq 'fail').Count
     $warned = @($Script:Tasks | Where-Object Status -eq 'warn').Count
     $ok = $Script:Tasks.Count - $failed - $warned
-    $lblOverall.Text = "Done: $ok succeeded, $warned warning(s), $failed failed."
-    if ($changesSettings) {
-        $lblOverall.Text += ' Restart to finish applying changes.'
+    $lblOverall.Text = "Done: $ok OK, $warned warning(s), $failed failed."
+    if ($OfferRestart) {
+        $lblOverall.Text += ' Restart to finish applying.'
         $btnRestart.Visible = $true
     }
     $overallColor = if ($failed) { $Theme.Fail } elseif ($warned) { $Theme.Warn } else { $Theme.Ok }
     Set-BarValue $barOverall 100 $overallColor
-    $firstProblem = $Script:Tasks | Where-Object { $_.Status -ne 'ok' } | Select-Object -First 1
-    if ($firstProblem) { Show-TaskDetails $firstProblem }
-    Write-SetupToolsState
+}
+
+# ---------------------------------------------------------------------------
+# Fix menu on rows that ended yellow or red: run again, open the right Settings page, etc.
+# Each fix is data (Open / Args / Tick / Retry) so the menu click needs no closures.
+# ---------------------------------------------------------------------------
+$Script:FixPages = @{
+    localAccount       = @('Open Settings > Your info', 'ms-settings:yourinfo')
+    noWindowsClutter   = @('Open taskbar settings', 'ms-settings:taskbar')
+    taskbarMainOnly    = @('Open taskbar settings', 'ms-settings:taskbar')
+    defenderExclusions = @('Open Windows Security', 'windowsdefender://threatsettings')
+    noAutoUpdates      = @('Open Windows Update', 'ms-settings:windowsupdate')
+    updateWindow       = @('Open Windows Update', 'ms-settings:windowsupdate')
+    showSafety         = @('Open Windows Update', 'ms-settings:windowsupdate')
+    powerPerformance   = @('Open Power Options', 'powercfg.cpl')
+    disableInterruptions = @('Open Power Options', 'powercfg.cpl')
+    autoTimeZone       = @('Open Date & time settings', 'ms-settings:dateandtime')
+    darkMode           = @('Open Colors settings', 'ms-settings:colors')
+}
+
+function Get-HardwareFixes {
+    $fixes = @()
+    $path = Join-Path $env:ProgramData 'SetupTools\hardware-check.json'
+    if (-not (Test-Path $path)) { return $fixes }
+    try { $report = Get-Content $path -Raw | ConvertFrom-Json } catch { return $fixes }
+    foreach ($item in @($report.items | Where-Object { $_.level -in 'FAIL', 'WARN' })) {
+        $m = [string]$item.message
+        switch ($item.area) {
+            'Disk' {
+                if ($m -match 'blank|no volume|without a drive letter') { $fixes += @{ Label = 'Set up the drive (Disk Management)'; Open = 'diskmgmt.msc' } }
+                elseif ($m -match '% free') { $fixes += @{ Label = 'Open Storage settings'; Open = 'ms-settings:storagesense' } }
+                elseif ($m -match 'firmware') { $fixes += @{ Label = 'Get Samsung Magician (firmware)'; Open = 'https://semiconductor.samsung.com/consumer-storage/support/tools/' } }
+            }
+            'GPU' {
+                if ($m -match 'driver') {
+                    if ($m -match 'NVIDIA|GeForce|RTX|Quadro') { $fixes += @{ Label = 'Get the latest NVIDIA driver'; Open = 'https://www.nvidia.com/en-us/drivers/' } }
+                    elseif ($m -match 'AMD|Radeon') { $fixes += @{ Label = 'Get the latest AMD driver'; Open = 'https://www.amd.com/en/support/download/drivers.html' } }
+                    elseif ($m -match 'Intel|Arc') { $fixes += @{ Label = 'Get the latest Intel driver'; Open = 'https://www.intel.com/content/www/us/en/support/detect.html' } }
+                }
+            }
+            'CPU'    { $fixes += @{ Label = 'Check the BIOS version (System Information)'; Open = 'msinfo32.exe' } }
+            'BIOS'   { $fixes += @{ Label = 'Check the BIOS version (System Information)'; Open = 'msinfo32.exe' } }
+            'Power'  { $fixes += @{ Label = 'Tick "Power and performance" to run it'; Tick = 'powerPerformance' } }
+            'Events' { $fixes += @{ Label = 'Open Reliability Monitor (crash history)'; Open = 'perfmon.exe'; Args = '/rel' } }
+        }
+    }
+    $fixes
+}
+
+function Get-TaskFixes($task) {
+    $fixes = @()
+    $data = if ($task.Data -is [hashtable]) { $task.Data } else { $null }
+    $key = if ($data) { $data.Key } else { $null }
+    if ($key -eq 'hardwareCheck') { $fixes += @(Get-HardwareFixes) }
+    elseif ($key -and -not $data.Undo -and $Script:FixPages[$key]) { $fixes += @{ Label = $Script:FixPages[$key][0]; Open = $Script:FixPages[$key][1] } }
+    $fixes += @{ Label = 'Run again'; Retry = $true }
+    if ($data -and $data.Script) { $fixes += @{ Label = 'Open the step''s folder'; Open = 'explorer.exe'; Args = "`"$(Split-Path (Join-Path $Script:BasePath $data.Script) -Parent)`"" } }
+    # One entry per label.
+    $seen = @{}
+    @($fixes | Where-Object { if ($seen[$_.Label]) { $false } else { $seen[$_.Label] = $true; $true } })
+}
+
+function Show-FixMenu($task, $button) {
+    if ($Script:Running) { return }
+    $menu = New-Object System.Windows.Forms.ContextMenuStrip
+    $menu.ShowImageMargin = $false
+    $menu.BackColor = $Theme.Surface
+    $menu.ForeColor = $Theme.Text
+    $menu.Font = $Fonts.Base
+    foreach ($fix in (Get-TaskFixes $task)) {
+        $item = New-Object System.Windows.Forms.ToolStripMenuItem($fix.Label)
+        $item.ForeColor = $Theme.Text
+        $item.Tag = @{ Fix = $fix; Task = $task }
+        $item.Add_Click({ param($sender) Invoke-Fix $sender.Tag.Task $sender.Tag.Fix })
+        [void]$menu.Items.Add($item)
+    }
+    $menu.Show($button, (New-Object System.Drawing.Point(0, $button.Height)))
+}
+
+function Invoke-Fix($task, $fix) {
+    if ($fix.Retry) {
+        Set-RunControls $false
+        try {
+            [void]$task.Output.Clear()
+            if ($Script:SelectedTask -eq $task) { $tbDetails.Clear() }
+            Invoke-Task $task
+        } finally { Set-RunControls $true }
+        Show-TaskDetails $task
+        Update-OverallStatus $btnRestart.Visible
+        Write-SetupToolsState
+    } elseif ($fix.Tick) {
+        $node = $Script:Nodes[$fix.Tick]
+        $node.Checked = $true
+        Update-CategoryCheck $node.Parent
+        Set-PresetCustom
+        $tree.SelectedNode = $node
+        $lblOverall.Text = "Ticked ""$($node.Text)"". Click Run selected to apply it."
+    } elseif ($fix.Open) {
+        try {
+            if ($fix.Args) { Start-Process -FilePath $fix.Open -ArgumentList $fix.Args } else { Start-Process -FilePath $fix.Open }
+        } catch { $lblOverall.Text = "Could not open $($fix.Open): $($_.Exception.Message)" }
+    }
 }
 
 # ---------------------------------------------------------------------------
@@ -622,9 +820,38 @@ $checkImages.ColorDepth = 'Depth32Bit'
 $checkImages.Images.Add((New-CheckImage $false))
 $checkImages.Images.Add((New-CheckImage $true))
 
+function New-DarkCombo([int]$X, [int]$Y, [int]$W, [string[]]$Items) {
+    $c = New-Object System.Windows.Forms.ComboBox
+    $c.DropDownStyle = 'DropDownList'
+    $c.FlatStyle = 'Flat'
+    $c.BackColor = $Theme.Surface
+    $c.ForeColor = $Theme.Text
+    $c.Font = $Fonts.Base
+    $c.Location = New-Object System.Drawing.Point($X, $Y)
+    $c.Size = New-Object System.Drawing.Size($W, 24)
+    [void]$c.Items.AddRange($Items)
+    $c.Add_HandleCreated({ param($sender) try { [void][SetupTools.Native]::AllowDarkModeForWindow($sender.Handle, $true) } catch { }; [void][SetupTools.Native]::SetWindowTheme($sender.Handle, 'DarkMode_CFD', $null) })
+    $c
+}
+
+# Preset picker: only ticks boxes in the tree below.
+$form.Controls.Add((New-Label 'Preset' $Fonts.Base $Theme.Text $lx 81 52 22))
+$cbPreset = New-DarkCombo ($lx + 56) 78 260 (@('Saved defaults') + @($Presets.Keys))
+$cbPreset.SelectedIndex = 0
+$Script:ApplyingPreset = $false
+$cbPreset.Add_SelectedIndexChanged({
+    if ($Script:ApplyingPreset -or $Script:Running) { return }
+    $name = [string]$cbPreset.SelectedItem
+    if ($name -ne 'Custom') {
+        Set-Preset $name
+        if ($cbPreset.Items.Contains('Custom')) { $cbPreset.Items.Remove('Custom') }
+    }
+})
+$form.Controls.Add($cbPreset)
+
 $tree = New-Object SetupTools.CheckTree
-$tree.Location = New-Object System.Drawing.Point($lx, 78)
-$tree.Size = New-Object System.Drawing.Size($lw, 412)
+$tree.Location = New-Object System.Drawing.Point($lx, 112)
+$tree.Size = New-Object System.Drawing.Size($lw, 378)
 $tree.BackColor = $Theme.Back
 $tree.ForeColor = $Theme.Text
 $tree.LineColor = $Theme.Border
@@ -668,6 +895,37 @@ function Update-CategoryCheck($cat) {
     $cat.Checked = $all
 }
 foreach ($cat in $categoryNodes.Values) { Update-CategoryCheck $cat }
+
+# Tick the steps for a preset, or the saved defaults from config.json.
+function Set-Preset([string]$Name) {
+    $Script:ApplyingPreset = $true
+    try {
+        if ($Presets.Contains($Name)) {
+            $keys = $Presets[$Name].Keys
+            foreach ($tool in $Tools) { $Script:Nodes[$tool.Key].Checked = $keys -contains $tool.Key }
+            $lblHintTitle.Text = "Preset: $Name"
+            $lblHint.Text = $Presets[$Name].Hint + ' Untick anything you don''t want.'
+        } elseif ($Name -eq 'Saved defaults') {
+            $cfg = Get-Config
+            $sd = if ($cfg) { $cfg.defaults } else { $null }
+            foreach ($tool in $Tools) {
+                $Script:Nodes[$tool.Key].Checked = if ($sd -and ($sd.PSObject.Properties.Name -contains $tool.Key)) { [bool]$sd.($tool.Key) } else { $tool.Default }
+            }
+            $lblHintTitle.Text = 'Saved defaults'
+            $lblHint.Text = 'The steps saved with "Save default" (config.json).'
+        }
+        foreach ($cat in $categoryNodes.Values) { Update-CategoryCheck $cat }
+    } finally { $Script:ApplyingPreset = $false }
+}
+
+# A hand-made change: show "Custom" in the preset box.
+function Set-PresetCustom {
+    if ($Script:ApplyingPreset) { return }
+    if (-not $cbPreset.Items.Contains('Custom')) { [void]$cbPreset.Items.Add('Custom') }
+    $Script:ApplyingPreset = $true
+    $cbPreset.SelectedItem = 'Custom'
+    $Script:ApplyingPreset = $false
+}
 $tree.ExpandAll()
 
 # Owner-drawn rows so the checkboxes, selection and "admin" tags match the dark theme.
@@ -721,6 +979,7 @@ $tree.Add_AfterCheck({
     } elseif ($e.Node.Parent) {
         Update-CategoryCheck $e.Node.Parent
     }
+    Set-PresetCustom
 })
 $tree.Add_NodeMouseClick({
     param($sender, $e)
@@ -735,6 +994,7 @@ $tree.Add_NodeMouseClick({
     } elseif (-not $Script:Running) {
         $node.Checked = -not $node.Checked
         Update-CategoryCheck $node.Parent
+        Set-PresetCustom
     }
 })
 
@@ -782,11 +1042,12 @@ $defPaths = @($d.defenderExclusionPaths | Where-Object { $_ })
 if ($defPaths.Count -gt 0) { $tbDefenderPaths.Text = ($defPaths -join "`r`n") }
 $form.Controls.Add($tbDefenderPaths)
 
-$btnRun = New-Button 'Run selected' $lx 690 125 $true
-$btnSave = New-Button 'Save as default' ($lx + 133) 690 110
-$btnConfig = New-Button 'Open config' ($lx + 251) 690 90
-$btnUpdate = New-Button 'Update' ($lx + 349) 690 91
-$form.Controls.AddRange(@($btnRun, $btnSave, $btnConfig, $btnUpdate))
+$btnRun = New-Button 'Run selected' $lx 690 112 $true
+$btnUndo = New-Button 'Undo selected' ($lx + 116) 690 104
+$btnSave = New-Button 'Save default' ($lx + 224) 690 92
+$btnConfig = New-Button 'Config' ($lx + 320) 690 58
+$btnUpdate = New-Button 'Update' ($lx + 382) 690 58
+$form.Controls.AddRange(@($btnRun, $btnUndo, $btnSave, $btnConfig, $btnUpdate))
 
 # --- Right column: overall progress, task list, output ---
 [int]$rx = 496
@@ -824,6 +1085,7 @@ $Script:Tasks = @()
 $Script:SelectedTask = $null
 
 $btnRun.Add_Click({ Start-Run })
+$btnUndo.Add_Click({ if (-not $Script:Running) { Start-Undo } })
 $btnSave.Add_Click({ Save-Config })
 $btnRestart.Add_Click({
     $answer = [System.Windows.Forms.MessageBox]::Show(
@@ -839,9 +1101,7 @@ $btnRestart.Add_Click({
 # Update SetupTools from the public repo (no GitHub account), shown as a task, then offer to reopen.
 $btnUpdate.Add_Click({
     if ($Script:Running) { return }
-    $Script:Running = $true
-    $btnUpdate.Enabled = $false
-    $btnRun.Enabled = $false
+    Set-RunControls $false
     $btnRestart.Visible = $false
     $pnlTasks.Controls.Clear()
     $Script:Bars.Clear()
@@ -849,11 +1109,7 @@ $btnUpdate.Add_Click({
     $tbDetails.Clear()
     $Script:Tasks = @(New-TaskRow 'Update SetupTools' $RunBat (@{ Script = 'Update\update-setuptools.bat'; Arguments = @() }) 0)
     $lblOverall.Text = 'Updating SetupTools...'
-    try { Invoke-Task $Script:Tasks[0] } finally {
-        $Script:Running = $false
-        $btnUpdate.Enabled = $true
-        $btnRun.Enabled = $true
-    }
+    try { Invoke-Task $Script:Tasks[0] } finally { Set-RunControls $true }
     $task = $Script:Tasks[0]
     Show-TaskDetails $task
     if ($task.Status -eq 'fail') { $lblOverall.Text = 'Update failed. See the output below.'; return }

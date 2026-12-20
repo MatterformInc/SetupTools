@@ -8,9 +8,9 @@ Run scripts **as Administrator** where noted (the GUI handles this for you). Eac
 
 ## GUI and config
 
-- **Run-SetupTools-GUI.bat** — Opens the SetupTools GUI (dark theme). It asks for Administrator once when it opens. Steps are grouped in a category tree (Session and login, Performance, Security, Desktop, Hardware); tick a category to select all its steps, and select a step to see what it does. Restart time and extra Defender paths are under **Options**. Click **Run selected** and the steps run hidden as a to-do list on the right, each with a status icon, its own progress bar and a live status line, ending green (OK), yellow (warning) or red (failed); click a step to see its output. Only Auto Login opens its own window, since it asks for a password. Explorer restarts once at the end if needed.
+- **Run-SetupTools-GUI.bat** — Opens the SetupTools GUI (dark theme). It asks for Administrator once when it opens. Steps are grouped in a category tree (Session and login, Performance, Security, Desktop, Hardware); tick a category to select all its steps, and select a step to see what it does. Restart time and extra Defender paths are under **Options**. Pick a **Preset** (LED wall / public install, Render node, Office PC, or your saved defaults) to tick a typical set; presets only tick boxes, so untick anything before running. Click **Run selected** and the steps run hidden as a to-do list on the right, each with a status icon, its own progress bar and a live status line, ending green (OK), yellow (warning) or red (failed); click a step to see its output. Steps that ask questions (Auto Login) run first, so you can answer them and walk away. A step that ends yellow or red gets a **Fix** menu: run it again, open the right Settings page or tool (Disk Management for a blank drive, the GPU vendor's driver page, Reliability Monitor, ...), or tick the step that fixes it. **Undo selected** puts the ticked steps back to the Windows defaults (read-only checks have nothing to undo). Explorer restarts once at the end if needed.
 - **SetupTools-GUI.ps1** — PowerShell script that builds the form and runs the selected batch files.
-- **config.json** — Defaults for the GUI: which checkboxes are checked and the default **Restart time** (e.g. `04:00`). Edit this file to pre-fill your preferred options; the GUI loads it on start. Use **Save as default** in the GUI to write the current choices back to `config.json`.
+- **config.json** — Defaults for the GUI: which checkboxes are checked and the default **Restart time** (e.g. `04:00`). Edit this file to pre-fill your preferred options; the GUI loads it on start. Use **Save default** in the GUI to write the current choices back to `config.json`.
 
 Example **config.json**:
 
@@ -48,6 +48,7 @@ Example **config.json**:
 ### Microsoft Account
 - **switch-to-local-account.bat** — Makes sure the signed-in user is an offline (local) account. If it's a Microsoft account, opens Settings > Accounts > Your info and lists the "Sign in with a local account instead" steps (Windows has no supported command for the switch). Files, apps and settings stay; re-run Auto Login afterwards if used. No admin needed. On by default in the GUI (shows yellow until switched).
 - **stop-account-prompts.bat** — Turns off "Let's finish setting up your device", the welcome experience after updates, and Start / Settings account notifications. No admin needed. On by default in the GUI.
+- **allow-account-prompts.bat** — Undo.
 
 ### Boot Interruptions
 - **disable-boot-interruptions.bat** — Blocks every screen that can stop an unattended PC on boot or sign-in, for **all** users (every existing profile plus the default profile new users copy):
@@ -79,21 +80,27 @@ For the Microsoft account screen during a fresh install, see **Windows Install**
 
 ### Disable Game Bar
 - **disable-game-bar.bat** — Disables Xbox Game Bar, “Record what happened,” and Game DVR via registry (AllowAutoGameMode, AppCaptureEnabled, GameDVR_Enabled, AllowGameDVR). *Run as Administrator* for the machine-wide policy.
+- **enable-game-bar.bat** — Undo: Game Bar and Game DVR back to Windows defaults.
 
 ### Disable Interruptions
 - **disable-interruptions.bat** — No sleep / no display-off on AC; disables tips, suggestions, and the Windows welcome experience (registry). Reduces pop-ups and screen blanking during long runs.
+- **undo-disable-interruptions.bat** — Undo: Windows default timeouts on AC (display 10 min, sleep 30 min, disks 20 min) and tips back on.
 
 ### Power and Performance
 - **power-and-performance.bat** — For always-on PCs: High performance plan (created from Windows' template if missing, and verified), minimum processor state 5% / maximum 100% on AC (full boost under load, cooler idle = less wear), never sleep / hibernate / display or disk off on AC, USB selective suspend and PCIe link power saving off, Fast Startup and hibernation off (every boot fully reinitializes drivers and the GPU). Fails visibly if the plan can't be set. *Run as Administrator.*
+- **undo-power-and-performance.bat** — Undo: Balanced plan, Fast Startup and hibernation back on. *Run as Administrator.*
 
 ### Defender Exclusions
 - **defender-exclusions-unreal-touchdesigner.bat** — Adds Windows Defender exclusions for Unreal and TouchDesigner (processes, common install paths, .uasset/.umap). Reduces scans and file locks. *Run as Administrator.*
+- **remove-defender-exclusions.bat** — Undo: removes those exclusions (the GUI's Undo also removes the extra paths from Options). *Run as Administrator.*
 
 ### Stability
 - **stability-settings.bat** — Turns off Delivery Optimization (no uploading to other PCs); sets visual effects to “best performance” and disables some animations. *Run as Administrator* for delivery optimization.
+- **undo-stability-settings.bat** — Undo: Delivery Optimization and visual effects back to Windows defaults. *Run as Administrator.*
 
 ### File Explorer Setup
 - **file-explorer-setup.bat** — Shows file extensions and pins the Startup folder to Quick Access (only if it isn't pinned yet, since pinning toggles). No admin needed. On by default in the GUI.
+- **undo-file-explorer-setup.bat** — Undo: hides file extensions again and unpins Startup.
 
 ### Windows Clutter
 - **disable-windows-clutter.bat** — For every user (existing profiles + the default profile new users copy):
@@ -110,8 +117,11 @@ For the Microsoft account screen during a fresh install, see **Windows Install**
 
 ### Desktop Preferences
 - **set-time-zone-automatically.bat** — Turns on *Set time zone automatically* and time sync. Also turns on Location services, which Windows needs to detect the time zone. *Run as Administrator.*
+- **set-time-zone-manually.bat** — Undo: turns off automatic time zone (Location services and time sync are left on). *Run as Administrator.*
 - **disable-taskbar-all-displays.bat** — Turns off *Show my taskbar on all displays* (taskbar on the main display only) and restarts Explorer.
+- **enable-taskbar-all-displays.bat** — Undo.
 - **enable-dark-mode.bat** — Sets Windows and apps to dark mode.
+- **enable-light-mode.bat** — Undo: light mode (the Windows default).
 
 ### Hardware Check
 - **check-hardware.bat** — Read-only health check for the known gotchas on modern hardware. Each line is OK / INFO / WARN / FAIL:

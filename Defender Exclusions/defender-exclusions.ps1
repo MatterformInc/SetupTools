@@ -4,13 +4,16 @@
   Adds Windows Defender exclusions for Unreal Engine and TouchDesigner (fewer scans and file locks).
   Used by defender-exclusions-unreal-touchdesigner.bat. Explains the real reason when Defender refuses.
   Exit code: 0 = added (or Defender not in charge, nothing to do), 1 = failed.
+  -Undo: removes the same exclusions.
 #>
+param([switch]$Undo)
 $processes = 'UE4Editor.exe', 'UE5Editor.exe', 'UnrealEditor.exe', 'UnrealEditor-Cmd.exe', 'UnrealHeaderTool.exe',
              'ShaderCompileWorker.exe', 'TouchDesigner.exe', 'TouchDesigner099.exe'
 $paths = 'C:\Program Files\Epic Games', 'C:\Program Files\Unreal Engine', 'C:\Program Files\Derivative'
 $extensions = '.uasset', '.umap'
 
-Write-Host 'Adding Defender exclusions for Unreal and TouchDesigner...'
+if ($Undo) { Write-Host 'Removing Defender exclusions for Unreal and TouchDesigner...' }
+else { Write-Host 'Adding Defender exclusions for Unreal and TouchDesigner...' }
 
 # Is Defender the antivirus in charge? With another antivirus installed (McAfee, Norton, ...) Defender
 # runs passive or off and refuses changes; the exclusions then belong in that antivirus instead.
@@ -31,7 +34,7 @@ $firstError = $null
 function Add-Exclusion([string]$Kind, [string]$Value) {
     try {
         $params = @{ $Kind = $Value; ErrorAction = 'Stop' }
-        Add-MpPreference @params
+        if ($Undo) { Remove-MpPreference @params } else { Add-MpPreference @params }
     } catch {
         $script:failed++
         if (-not $script:firstError) { $script:firstError = $_.Exception.Message }
@@ -42,6 +45,10 @@ foreach ($p in $paths)      { Add-Exclusion 'ExclusionPath'      $p }
 foreach ($e in $extensions) { Add-Exclusion 'ExclusionExtension' $e }
 
 $total = $processes.Count + $paths.Count + $extensions.Count
+if ($failed -eq 0 -and $Undo) {
+    Write-Host "Done. $total exclusions removed."
+    exit 0
+}
 if ($failed -eq 0) {
     Write-Host "Done. $total exclusions added. Add your own project/cache paths under Options in the GUI."
     exit 0

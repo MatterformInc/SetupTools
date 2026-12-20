@@ -5,7 +5,26 @@
     - Show file extensions (e.g. "render.bat", not "render")
     - Pin the Startup folder to Quick Access (Home) so startup items are one click away
   Used by file-explorer-setup.bat. No admin needed. Exit code: 0 = done, 1 = something failed.
+  -Undo: hide extensions again (Windows default) and unpin Startup from Quick Access.
 #>
+param([switch]$Undo)
+
+if ($Undo) {
+    $failures = 0
+    try {
+        Set-ItemProperty -Path 'HKCU:\Software\Microsoft\Windows\CurrentVersion\Explorer\Advanced' -Name HideFileExt -Value 1 -Type DWord -ErrorAction Stop
+        Write-Host '  OK      File extensions hidden (Windows default)'
+    } catch { Write-Host "  FAILED  Hide file extensions ($($_.Exception.Message))"; $failures++ }
+    try {
+        $startup = [Environment]::GetFolderPath('Startup')
+        $shell = New-Object -ComObject Shell.Application
+        $item = @($shell.Namespace('shell:::{679f85cb-0220-4080-b29b-5540cc05aab6}').Items() | Where-Object { $_.Path -eq $startup }) | Select-Object -First 1
+        if ($item) { $item.InvokeVerb('unpinfromhome'); Write-Host '  OK      Startup folder unpinned from Quick Access' }
+        else { Write-Host '  OK      Startup folder was not pinned' }
+    } catch { Write-Host "  FAILED  Unpin Startup folder ($($_.Exception.Message))"; $failures++ }
+    if ($failures -gt 0) { exit 1 }
+    exit 0
+}
 $failures = 0
 
 # --- Show file extensions ---
