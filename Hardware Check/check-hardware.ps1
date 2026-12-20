@@ -161,6 +161,22 @@ Try-Check 'Disk' {
     }
     if (-not $isAdmin) { Report INFO 'Disk' 'Run as Administrator to also check SSD wear and temperature.' }
 
+    # Drives that are installed but not usable yet (new drives come blank and get no drive letter).
+    foreach ($disk in Get-Disk -ErrorAction SilentlyContinue | Where-Object { -not $_.IsBoot -and -not $_.IsSystem }) {
+        $name = "$($disk.FriendlyName.Trim()) ($([math]::Round($disk.Size / 1GB)) GB)"
+        $howTo = 'Right-click Start > Disk Management'
+        if ($disk.PartitionStyle -eq 'RAW') {
+            Report WARN 'Disk' "$name is blank (never set up), so it has no drive letter. $howTo > Initialize Disk (GPT) > right-click the Unallocated space > New Simple Volume."
+            continue
+        }
+        $data = @(Get-Partition -DiskNumber $disk.Number -ErrorAction SilentlyContinue | Where-Object { $_.Type -notin 'Reserved', 'System', 'Recovery', 'Unknown' })
+        if ($data.Count -eq 0) {
+            Report WARN 'Disk' "$name has no volume yet, so it has no drive letter. $howTo > right-click the Unallocated space > New Simple Volume."
+        } elseif (-not ($data | Where-Object { $_.DriveLetter })) {
+            Report WARN 'Disk' "$name has a volume without a drive letter. $howTo > right-click the volume > Change Drive Letter and Paths > Add."
+        }
+    }
+
     $trim = & fsutil behavior query DisableDeleteNotify 2>$null | Out-String
     if ($trim -match 'NTFS DisableDeleteNotify\s*=\s*1') { Report WARN 'Disk' 'TRIM is off. Turn it on: fsutil behavior set DisableDeleteNotify 0' }
     elseif ($trim -match 'NTFS DisableDeleteNotify\s*=\s*0') { Report OK 'Disk' 'TRIM is on.' }
