@@ -31,7 +31,7 @@ $Tools = @(
        Hint = 'Logs in automatically after a reboot. Asks for the password in its own window. Stores it in the registry.' }
     @{ Key = 'noBootScreens';        Category = 'Session and login'; Label = 'Skip boot and sign-in screens'; Admin = $true; Default = $true; Script = 'Boot Interruptions\disable-boot-interruptions.bat'
        Hint = 'For every user: no Startup Repair after power loss, no "finish setting up" / account / backup / privacy screens after updates, no Windows Hello setup prompt, no first sign-in animation, no Ctrl+Alt+Del.' }
-    @{ Key = 'localAccount';         Category = 'Session and login'; Label = 'Offline (local) account';     Admin = $false; Default = $true;  Script = 'Microsoft Account\switch-to-local-account.bat'
+    @{ ReadOnly = $true; Key = 'localAccount';         Category = 'Session and login'; Label = 'Offline (local) account';     Admin = $false; Default = $true;  Script = 'Microsoft Account\switch-to-local-account.bat'
        Hint = 'Checks the signed-in user is a local account. If it is a Microsoft account, opens Settings > Your info with the "Sign in with a local account instead" steps (Windows has no command for this).' }
     @{ Key = 'noAccountPrompts';     Category = 'Session and login'; Label = 'Stop Microsoft account prompts'; Admin = $false; Default = $true; Script = 'Microsoft Account\stop-account-prompts.bat'
        Hint = 'Turns off "Let''s finish setting up your device" and sign-in nags after updates. For the setup screen itself, use Windows Install\make-autounattend.bat on the install USB.' }
@@ -65,9 +65,9 @@ $Tools = @(
        Hint = 'Sets Windows and apps to dark mode.' }
     @{ Key = 'noAutoUpdates';        Category = 'Windows Update';    Label = 'No automatic updates';        Admin = $true;  Default = $true;  Script = 'Windows Update\disable-auto-updates.bat'
        Hint = 'Windows stops updating and restarting on its own, skips driver updates and stays on the current version. Update manually now and then. Undo: Windows Update\enable-auto-updates.bat.' }
-    @{ Key = 'installUsb';           Category = 'Windows Install';   Label = 'Install USB: skip Microsoft account'; Admin = $false; Default = $false; Script = 'Windows Install\make-autounattend.bat'; Interactive = $true
+    @{ ReadOnly = $true; Key = 'installUsb';           Category = 'Windows Install';   Label = 'Install USB: skip Microsoft account'; Admin = $false; Default = $false; Script = 'Windows Install\make-autounattend.bat'; Interactive = $true
        Hint = 'Only for installing Windows from scratch, not for this PC. Adds autounattend.xml to a Windows install USB so setup skips "Let''s add your Microsoft account" and creates a local account. Leave the password blank. (Rufus can do the same: tick "Remove requirement for an online Microsoft account".)' }
-    @{ Key = 'hardwareCheck';        Category = 'Hardware';          Label = 'Hardware health check';       Admin = $false; Default = $true;  Script = 'Hardware Check\check-hardware.bat'
+    @{ ReadOnly = $true; Key = 'hardwareCheck';        Category = 'Hardware';          Label = 'Hardware health check';       Admin = $false; Default = $true;  Script = 'Hardware Check\check-hardware.bat'
        Hint = 'Read-only. Intel 13th/14th gen microcode, GPU PCIe width / driver / Resizable BAR, RAM speed and kits, SSD health / wear / firmware bugs / TRIM / free space, crashes and hardware errors in 30 days, power plan.' }
 )
 
@@ -491,6 +491,10 @@ function Start-Run {
         [void]$plan.Add(@('Restart Explorer', $RunExplorerRestart, $null))
     }
 
+    # Most settings fully apply only after a restart; offer one at the end unless every step was read-only.
+    $changesSettings = [bool]@($selected | Where-Object { -not $_.ReadOnly }).Count
+    $btnRestart.Visible = $false
+
     $btnRun.Enabled = $false
     $btnRun.BackColor = $Theme.Track
     $Script:Running = $true
@@ -524,6 +528,10 @@ function Start-Run {
     $warned = @($Script:Tasks | Where-Object Status -eq 'warn').Count
     $ok = $Script:Tasks.Count - $failed - $warned
     $lblOverall.Text = "Done: $ok succeeded, $warned warning(s), $failed failed."
+    if ($changesSettings) {
+        $lblOverall.Text += ' Restart to finish applying changes.'
+        $btnRestart.Visible = $true
+    }
     $overallColor = if ($failed) { $Theme.Fail } elseif ($warned) { $Theme.Warn } else { $Theme.Ok }
     Set-BarValue $barOverall 100 $overallColor
     $firstProblem = $Script:Tasks | Where-Object { $_.Status -ne 'ok' } | Select-Object -First 1
@@ -716,6 +724,10 @@ $form.Controls.AddRange(@($btnRun, $btnSave, $btnConfig))
 [int]$rx = 496
 [int]$rw = 480
 $form.Controls.Add((New-Label 'Tasks' $Fonts.Heading $Theme.Text $rx 18 $rw 26))
+$btnRestart = New-Button 'Restart now' ($rx + $rw - 130) 10 130 $true
+$btnRestart.Visible = $false
+$form.Controls.Add($btnRestart)
+$btnRestart.BringToFront()
 $lblOverall = New-Label 'Nothing run yet.' $Fonts.Small $Theme.Muted $rx 48 $rw 18
 $form.Controls.Add($lblOverall)
 $barOverall = New-Bar $form $rx 72 $rw 6
@@ -745,6 +757,17 @@ $Script:SelectedTask = $null
 
 $btnRun.Add_Click({ Start-Run })
 $btnSave.Add_Click({ Save-Config })
+$btnRestart.Add_Click({
+    $answer = [System.Windows.Forms.MessageBox]::Show(
+        "Restart now to finish applying the changes?`n`nOpen apps will close; save your work first.",
+        'SetupTools', 'YesNo', 'Question')
+    if ($answer -eq 'Yes') {
+        Start-Process -FilePath 'shutdown.exe' -ArgumentList '/r /t 5 /c "SetupTools: restarting to apply changes"' -WindowStyle Hidden
+        $lblOverall.Text = 'Restarting in 5 seconds...'
+        $btnRestart.Enabled = $false
+    }
+})
+
 $btnConfig.Add_Click({
     if (Test-Path $ConfigPath) { Start-Process notepad $ConfigPath } else { $lblOverall.Text = 'config.json not found.' }
 })
