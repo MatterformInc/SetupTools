@@ -100,7 +100,7 @@ Invoke-Step 'Ctrl+Alt+Del before sign-in' {
 # --- Every user profile ---
 Write-Host ''
 Write-Host 'Users'
-$profiles = Get-CimInstance Win32_UserProfile -ErrorAction SilentlyContinue | Where-Object { -not $_.Special -and $_.LocalPath }
+$profiles = Get-CimInstance Win32_UserProfile -ErrorAction SilentlyContinue | Where-Object { -not $_.Special -and $_.LocalPath -and $_.LocalPath -notlike "$env:windir\*" }
 foreach ($prof in $profiles) {
     $name = Split-Path $prof.LocalPath -Leaf
     Invoke-Step "User: $name" {

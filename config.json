@@ -2,6 +2,7 @@
   "defaults": {
     "autoLogin": false,
     "noBootScreens": true,
+    "localAccount": true,
     "noAccountPrompts": true,
     "noBackupPrompts": true,
     "autoDnd": false,
@@ -14,10 +15,13 @@
     "defenderExclusionPaths": [],
     "stability": true,
     "autoTimeZone": true,
+    "fileExplorerSetup": true,
     "taskbarMainOnly": true,
+    "noWindowsClutter": true,
+    "noClickToDo": true,
     "darkMode": true,
     "noAutoUpdates": true,
-    "gpuPcieCheck": true
+    "hardwareCheck": true
   },
   "notes": {
     "autoLogin": "Requires Administrator. Prompts for credentials.",

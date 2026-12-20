@@ -31,6 +31,8 @@ $Tools = @(
        Hint = 'Logs in automatically after a reboot. Asks for the password in its own window. Stores it in the registry.' }
     @{ Key = 'noBootScreens';        Category = 'Session and login'; Label = 'Skip boot and sign-in screens'; Admin = $true; Default = $true; Script = 'Boot Interruptions\disable-boot-interruptions.bat'
        Hint = 'For every user: no Startup Repair after power loss, no "finish setting up" / account / backup / privacy screens after updates, no Windows Hello setup prompt, no first sign-in animation, no Ctrl+Alt+Del.' }
+    @{ Key = 'localAccount';         Category = 'Session and login'; Label = 'Offline (local) account';     Admin = $false; Default = $true;  Script = 'Microsoft Account\switch-to-local-account.bat'
+       Hint = 'Checks the signed-in user is a local account. If it is a Microsoft account, opens Settings > Your info with the "Sign in with a local account instead" steps (Windows has no command for this).' }
     @{ Key = 'noAccountPrompts';     Category = 'Session and login'; Label = 'Stop Microsoft account prompts'; Admin = $false; Default = $true; Script = 'Microsoft Account\stop-account-prompts.bat'
        Hint = 'Turns off "Let''s finish setting up your device" and sign-in nags after updates. For the setup screen itself, use Windows Install\make-autounattend.bat on the install USB.' }
     @{ Key = 'noBackupPrompts';      Category = 'Session and login'; Label = 'Opt out of backup prompts';   Admin = $true;  Default = $true;  Script = 'Backup Prompts\disable-backup-prompts.bat'; RestartsExplorer = $true
@@ -51,14 +53,20 @@ $Tools = @(
        Hint = 'Excludes Unreal and TouchDesigner from Defender scans, plus any extra paths set below.' }
     @{ Key = 'autoTimeZone';         Category = 'Desktop';           Label = 'Set time zone automatically'; Admin = $true;  Default = $true;  Script = 'Desktop Preferences\set-time-zone-automatically.bat'
        Hint = 'Detects the time zone and keeps the clock synced. Also turns on location services.' }
+    @{ Key = 'fileExplorerSetup';    Category = 'Desktop';           Label = 'File Explorer: extensions + Startup pin'; Admin = $false; Default = $true; Script = 'File Explorer Setup\file-explorer-setup.bat'; RestartsExplorer = $true
+       Hint = 'Shows file extensions (render.bat, not render) and pins the Startup folder to Quick Access.' }
     @{ Key = 'taskbarMainOnly';      Category = 'Desktop';           Label = 'Taskbar on main display only'; Admin = $false; Default = $true; Script = 'Desktop Preferences\disable-taskbar-all-displays.bat'; RestartsExplorer = $true
        Hint = 'Turns off "Show my taskbar on all displays".' }
+    @{ Key = 'noWindowsClutter';     Category = 'Desktop';           Label = 'Remove widgets, search AI and tips'; Admin = $true; Default = $true; Script = 'Windows Clutter\disable-windows-clutter.bat'; RestartsExplorer = $true
+       Hint = 'For every user: no Widgets (bottom-left news/weather popup), no AI search highlights or web/Bing/cloud search results, taskbar search box hidden (Windows key + type still searches), Copilot off, no lock-screen tips or suggestions. Undo: Windows Clutter\enable-windows-clutter.bat.' }
+    @{ Key = 'noClickToDo';          Category = 'Desktop';           Label = 'Disable Click to Do';         Admin = $true;  Default = $true;  Script = 'Windows AI\disable-click-to-do.bat'
+       Hint = 'Turns off Click to Do (Windows key + click AI actions on Copilot+ PCs) with the official policy, for all users. Harmless on PCs without it. Undo: Windows AI\enable-click-to-do.bat.' }
     @{ Key = 'darkMode';             Category = 'Desktop';           Label = 'Dark mode';                   Admin = $false; Default = $true;  Script = 'Desktop Preferences\enable-dark-mode.bat'
        Hint = 'Sets Windows and apps to dark mode.' }
     @{ Key = 'noAutoUpdates';        Category = 'Windows Update';    Label = 'No automatic updates';        Admin = $true;  Default = $true;  Script = 'Windows Update\disable-auto-updates.bat'
        Hint = 'Windows stops updating and restarting on its own, skips driver updates and stays on the current version. Update manually now and then. Undo: Windows Update\enable-auto-updates.bat.' }
-    @{ Key = 'gpuPcieCheck';         Category = 'Hardware';          Label = 'GPU PCIe link check';         Admin = $false; Default = $true;  Script = 'GPU PCIe Check\check-gpu-pcie.bat'
-       Hint = 'Checks the GPU runs at full PCIe width (x16). Read-only; lists likely causes if not.' }
+    @{ Key = 'hardwareCheck';        Category = 'Hardware';          Label = 'Hardware health check';       Admin = $false; Default = $true;  Script = 'Hardware Check\check-hardware.bat'
+       Hint = 'Read-only. Intel 13th/14th gen microcode, GPU PCIe width / driver / Resizable BAR, RAM speed and kits, SSD health / wear / firmware bugs / TRIM / free space, crashes and hardware errors in 30 days, power plan.' }
 )
 
 function Get-Config {
@@ -272,7 +280,7 @@ $Script:IconRunning = [string][char]0x25B6   # play
 $Script:IconOk      = [string][char]0x2714   # check
 $Script:IconFail    = [string][char]0x2716   # cross
 $Script:IconWarn    = [string][char]0x26A0   # warning sign
-$Script:ProblemPattern = '(?i)\b(fail(ed)?|error|invalid|skipped|denied|not found|needs administrator)\b'
+$Script:ProblemPattern = '(?i)\b(fail(ed)?|error|invalid|skipped|denied|not found|needs administrator)\b|^\s*WARN\b'
 
 function Show-TaskDetails($task) {
     $Script:SelectedTask = $task

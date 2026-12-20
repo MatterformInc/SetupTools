@@ -29,7 +29,7 @@ Example **config.json**:
     "autoTimeZone": true,
     "taskbarMainOnly": true,
     "darkMode": true,
-    "gpuPcieCheck": true
+    "hardwareCheck": true
   }
 }
 ```
@@ -42,6 +42,7 @@ Example **config.json**:
 - **make-autounattend.bat** — Creates `autounattend.xml` for a Windows 11 install USB: setup creates a local account and skips the "Let's add your Microsoft account" screens, the internet requirement and the privacy questions. Language, region, keyboard and disk choice stay manual. Writes straight to the USB if one is plugged in. The file holds the account password (Base64, not encrypted) and is git-ignored. See **README.txt** in the folder, including the Shift+F10 fallback.
 
 ### Microsoft Account
+- **switch-to-local-account.bat** — Makes sure the signed-in user is an offline (local) account. If it's a Microsoft account, opens Settings > Accounts > Your info and lists the "Sign in with a local account instead" steps (Windows has no supported command for the switch). Files, apps and settings stay; re-run Auto Login afterwards if used. No admin needed. On by default in the GUI (shows yellow until switched).
 - **stop-account-prompts.bat** — Turns off "Let's finish setting up your device", the welcome experience after updates, and Start / Settings account notifications. No admin needed. On by default in the GUI.
 
 ### Boot Interruptions
@@ -79,7 +80,7 @@ For the Microsoft account screen during a fresh install, see **Windows Install**
 - **disable-interruptions.bat** — No sleep / no display-off on AC; disables tips, suggestions, and the Windows welcome experience (registry). Reduces pop-ups and screen blanking during long runs.
 
 ### Power and Performance
-- **power-and-performance.bat** — Sets High Performance power plan, never sleep/display-off on AC, disables USB selective suspend and PCIe link-state power management. *Run as Administrator.*
+- **power-and-performance.bat** — For always-on PCs: High performance plan (created from Windows' template if missing, and verified), minimum processor state 5% / maximum 100% on AC (full boost under load, cooler idle = less wear), never sleep / hibernate / display or disk off on AC, USB selective suspend and PCIe link power saving off, Fast Startup and hibernation off (every boot fully reinitializes drivers and the GPU). Fails visibly if the plan can't be set. *Run as Administrator.*
 
 ### Defender Exclusions
 - **defender-exclusions-unreal-touchdesigner.bat** — Adds Windows Defender exclusions for Unreal and TouchDesigner (processes, common install paths, .uasset/.umap). Reduces scans and file locks. *Run as Administrator.*
@@ -87,14 +88,36 @@ For the Microsoft account screen during a fresh install, see **Windows Install**
 ### Stability
 - **stability-settings.bat** — Turns off Delivery Optimization (no uploading to other PCs); sets visual effects to “best performance” and disables some animations. *Run as Administrator* for delivery optimization.
 
+### File Explorer Setup
+- **file-explorer-setup.bat** — Shows file extensions and pins the Startup folder to Quick Access (only if it isn't pinned yet, since pinning toggles). No admin needed. On by default in the GUI.
+
+### Windows Clutter
+- **disable-windows-clutter.bat** — For every user (existing profiles + the default profile new users copy):
+  - **Widgets** off: the bottom-left taskbar weather/news icon and its hover popup (official "Allow widgets" policy)
+  - **Search:** no AI "search highlights", no web/Bing or cloud results (official policies); taskbar search box hidden (press Windows and type to search apps and files as usual)
+  - **Copilot** off (policy)
+  - **Hints:** no lock-screen "fun facts, tips and tricks", tips and suggestions, suggested content in Settings, or "Learn about this picture" desktop icon
+  *Run as Administrator.* On by default in the GUI.
+- **enable-windows-clutter.bat** — Undo.
+
+### Windows AI
+- **disable-click-to-do.bat** — Turns off Click to Do (Windows key + click AI actions on Copilot+ PCs) with Microsoft's official `DisableClickToDo` policy, for the whole PC and the current user. Pro / Enterprise / Education; harmless on PCs without Click to Do. *Run as Administrator.* On by default in the GUI.
+- **enable-click-to-do.bat** — Undo.
+
 ### Desktop Preferences
 - **set-time-zone-automatically.bat** — Turns on *Set time zone automatically* and time sync. Also turns on Location services, which Windows needs to detect the time zone. *Run as Administrator.*
 - **disable-taskbar-all-displays.bat** — Turns off *Show my taskbar on all displays* (taskbar on the main display only) and restarts Explorer.
 - **enable-dark-mode.bat** — Sets Windows and apps to dark mode.
 
-### GPU PCIe Check
-- **check-gpu-pcie.bat** — Reports each PCIe GPU's current vs. max link width and speed (vendor-neutral, via Windows device properties). Fails if the card runs below full width (e.g. a 4090 at x1 instead of x16) and prints the likely causes: card not seated / sagging, bad riser, wrong slot or shared lanes, BIOS slot setting. Link *speed* below max is only a note, since GPUs drop speed at idle. No admin needed.
-- **check-gpu-pcie.ps1** — The check itself; exits 1 if any GPU is below full width.
+### Hardware Check
+- **check-hardware.bat** — Read-only health check for the known gotchas on modern hardware. Each line is OK / INFO / WARN / FAIL:
+  - **CPU:** Intel 13th/14th gen i7/i9 (and i5-13600/14600) on microcode older than 0x12F (permanent degradation bug); Ryzen 7000 X3D on a pre-mid-2023 BIOS (SoC voltage burn-out); BIOS age.
+  - **GPU:** PCIe link below full width (x1/x4/x8 instead of x16: reseat, riser, slot, BIOS); driver over a year old; Resizable BAR; 12VHPWR connector reminder on 4080/4090/5080/5090; GPU timeout setting.
+  - **RAM:** running speed vs rated, mixed modules, 4 DDR5 sticks at high XMP/EXPO speed.
+  - **Storage:** drive health, wear and temperature (Administrator), Samsung 990 Pro / 980 Pro firmware bugs, TRIM, system drive under 15% free.
+  - **Last 30 days:** fatal / corrected hardware errors (WHEA), blue screens, unexpected shutdowns, GPU driver resets.
+  - **Power:** High performance plan active.
+  Exits non-zero on any FAIL, so it shows red in the GUI.
 
 ### Windows Update
 - **disable-auto-updates.bat** — Stops Windows Update from downloading, installing and restarting on its own, skips driver updates (keeps your GPU driver), and pins the current Windows version so no feature upgrade arrives. Uses the official Windows Update policies (Pro / Enterprise / Education; Home ignores some). Update manually now and then. *Run as Administrator.* On by default in the GUI.
@@ -121,7 +144,7 @@ For the Microsoft account screen during a fresh install, see **Windows Install**
 | Fewer Defender scans    | Defender Exclusions → defender-exclusions-… (Admin)|
 | No update uploads       | Stability → stability-settings.bat (Admin)        |
 | Auto time zone, taskbar, dark mode | Desktop Preferences → the three .bat files |
-| GPU at full x16?        | GPU PCIe Check → check-gpu-pcie.bat                |
+| Hardware gotchas / x16? | Hardware Check → check-hardware.bat                |
 | Update / restart control| Windows Update → open-update-settings + README    |
 | BIOS / manual checklist | Reminders → show-reminders.bat / README            |
 
