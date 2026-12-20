@@ -15,6 +15,10 @@ $failures = 0
 
 function Invoke-PowerCfg([string]$Name) {
     $out = & powercfg @args 2>&1
+    if ($LASTEXITCODE -ne 0 -and "$out" -match '(?i)does not exist') {
+        Write-Host "  SKIP    $Name (this PC doesn't have that setting)"
+        return $null
+    }
     if ($LASTEXITCODE -ne 0) {
         Write-Host "  FAILED  $Name ($out)"
         $script:failures++

@@ -56,14 +56,21 @@ $verb = if ($Undo) { 'Restoring' } else { 'Removing' }
 Write-Host "$verb Windows clutter (widgets, search AI/web, Copilot, tips)..."
 Write-Host ''
 Write-Host 'Machine'
+$widgetsPolicyLocked = $false
 foreach ($m in $machine) {
     try {
         $path = "HKLM:\$($m[1])"
         if ($Undo) { Remove-Value $path $m[2] } else { Set-Value $path $m[2] $m[3] }
         Write-Host "  OK      $($m[0])"
     } catch {
-        Write-Host "  FAILED  $($m[0]) ($($_.Exception.Message))"
-        $failures++
+        if ($m[2] -eq 'AllowNewsAndInterests' -and -not $Undo) {
+            # Some PCs lock this key (PC maker or device management). Fall back to hiding the button per user below.
+            $widgetsPolicyLocked = $true
+            Write-Host "  INFO    $($m[0]): policy key is locked on this PC; hiding the Widgets button per user instead"
+        } else {
+            Write-Host "  FAILED  $($m[0]) ($($_.Exception.Message))"
+            $failures++
+        }
     }
 }
 
@@ -83,6 +90,23 @@ $results = Invoke-ForEachUserHive {
 foreach ($r in $results) {
     if ($r.Ok) { Write-Host "  OK      User: $($r.Name)" }
     else { Write-Host "  FAILED  User: $($r.Name) ($($r.Error))"; $failures++ }
+}
+
+# Widgets taskbar button per user (the fallback when the policy is locked; on undo, remove what we set).
+# Newer Windows can block this value for anything but the Settings app, so it never fails the step.
+if ($widgetsPolicyLocked -or $Undo) {
+    $adv = 'Software\Microsoft\Windows\CurrentVersion\Explorer\Advanced'
+    $results = Invoke-ForEachUserHive {
+        param($Root, $Name)
+        if ($Undo) { Remove-Value "Registry::$Root\$adv" 'TaskbarDa' } else { Set-Value "Registry::$Root\$adv" 'TaskbarDa' 0 }
+    }
+    if (-not $Undo) {
+        if (@($results | Where-Object { -not $_.Ok }).Count -eq 0) {
+            Write-Host '  OK      Widgets button hidden for all users'
+        } else {
+            Write-Host '  WARN    Windows blocked hiding the Widgets button. Turn it off by hand: Settings > Personalization > Taskbar > Widgets.'
+        }
+    }
 }
 
 & gpupdate /force 2>&1 | Out-Null

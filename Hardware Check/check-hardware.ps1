@@ -85,7 +85,7 @@ Try-Check 'GPU' {
         if ($vc.DriverDate) {
             $days = [int]((Get-Date) - $vc.DriverDate).TotalDays
             $msg = "$($vc.Name) driver $($vc.DriverVersion) from $($vc.DriverDate.ToString('yyyy-MM-dd'))"
-            if ($days -gt 365) { Report WARN 'GPU' "$msg is over a year old. Update to a current Studio / stable driver and test before deploying." }
+            if ($days -gt 365) { Report WARN 'GPU' "$msg is over a year old. Update to a current stable driver (NVIDIA: Studio) and test before deploying." }
             else { Report OK 'GPU' "$msg." }
         }
         if ($vc.Name -match '(?i)RTX\s*(4090|5090|4080|5080)') {
@@ -117,7 +117,7 @@ Try-Check 'RAM' {
     $configured = ($dimms | Measure-Object ConfiguredClockSpeed -Maximum).Maximum
     $rated = ($dimms | Measure-Object Speed -Maximum).Maximum
     $ddr5 = @($dimms | Where-Object { $_.SMBIOSMemoryType -eq 34 }).Count -gt 0
-    $type = if ($ddr5) { 'DDR5' } elseif (@($dimms | Where-Object { $_.SMBIOSMemoryType -eq 26 }).Count) { 'DDR4' } else { 'RAM' }
+    $type = if ($ddr5) { 'DDR5' } elseif (@($dimms | Where-Object { $_.SMBIOSMemoryType -eq 35 }).Count) { 'LPDDR5 (soldered)' } elseif (@($dimms | Where-Object { $_.SMBIOSMemoryType -eq 26 }).Count) { 'DDR4' } else { 'RAM' }
     Report INFO 'RAM' "$($dimms.Count) x $type, $totalGB GB total, running at $configured MT/s (modules report $rated MT/s)."
 
     $parts = @($dimms | ForEach-Object { "$($_.Manufacturer) $($_.PartNumber) $($_.Capacity)".Trim() } | Sort-Object -Unique)
@@ -176,7 +176,8 @@ Try-Check 'Disk' {
 Try-Check 'Events' {
     function Get-EventCount([hashtable]$Filter) {
         $Filter['LogName'] = 'System'; $Filter['StartTime'] = $since
-        @(Get-WinEvent -FilterHashtable $Filter -ErrorAction SilentlyContinue).Count
+        # A provider that isn't installed (e.g. nvlddmkm on a PC without NVIDIA) makes Get-WinEvent throw; count 0.
+        try { @(Get-WinEvent -FilterHashtable $Filter -ErrorAction Stop).Count } catch { 0 }
     }
     $fatal = Get-EventCount @{ ProviderName = 'Microsoft-Windows-WHEA-Logger'; Id = 18 }
     $corrected = Get-EventCount @{ ProviderName = 'Microsoft-Windows-WHEA-Logger'; Id = 17, 19, 47 }
