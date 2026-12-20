@@ -34,6 +34,10 @@ Example **config.json**:
 }
 ```
 
+### Updating (field PCs: no GitHub account needed)
+- **Update** button in the GUI, or **Update\update-setuptools.bat**: gets the latest SetupTools from the public repo with no GitHub login and no GitHub Desktop. A git clone does `git pull`; a ZIP copy downloads the latest release (or `main` if there are no releases) and copies it over the folder. Your `config.json` is always kept. ZIP installs record what they got in `version.txt`.
+- **Never sign in to GitHub with a personal or admin account on field PCs.** SetupTools is public, so no login is needed. For private repos, use a read-only field account with per-PC tokens.
+
 ---
 
 ## Tools

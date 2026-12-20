@@ -484,6 +484,7 @@ function Write-SetupToolsState {
         }
         $commit = $null
         if (Test-Path (Join-Path $Script:BasePath '.git')) { $commit = (& git -C $Script:BasePath rev-parse --short HEAD 2>$null) }
+        elseif (Test-Path (Join-Path $Script:BasePath 'version.txt')) { $commit = (Get-Content (Join-Path $Script:BasePath 'version.txt') -Raw).Trim() }
         $out = [ordered]@{
             schema = 1
             updatedAt = $now
@@ -781,10 +782,11 @@ $defPaths = @($d.defenderExclusionPaths | Where-Object { $_ })
 if ($defPaths.Count -gt 0) { $tbDefenderPaths.Text = ($defPaths -join "`r`n") }
 $form.Controls.Add($tbDefenderPaths)
 
-$btnRun = New-Button 'Run selected' $lx 690 140 $true
-$btnSave = New-Button 'Save as default' ($lx + 150) 690 140
-$btnConfig = New-Button 'Open config' ($lx + 300) 690 120
-$form.Controls.AddRange(@($btnRun, $btnSave, $btnConfig))
+$btnRun = New-Button 'Run selected' $lx 690 125 $true
+$btnSave = New-Button 'Save as default' ($lx + 133) 690 110
+$btnConfig = New-Button 'Open config' ($lx + 251) 690 90
+$btnUpdate = New-Button 'Update' ($lx + 349) 690 91
+$form.Controls.AddRange(@($btnRun, $btnSave, $btnConfig, $btnUpdate))
 
 # --- Right column: overall progress, task list, output ---
 [int]$rx = 496
@@ -831,6 +833,36 @@ $btnRestart.Add_Click({
         Start-Process -FilePath 'shutdown.exe' -ArgumentList '/r /t 5 /c "SetupTools: restarting to apply changes"' -WindowStyle Hidden
         $lblOverall.Text = 'Restarting in 5 seconds...'
         $btnRestart.Enabled = $false
+    }
+})
+
+# Update SetupTools from the public repo (no GitHub account), shown as a task, then offer to reopen.
+$btnUpdate.Add_Click({
+    if ($Script:Running) { return }
+    $Script:Running = $true
+    $btnUpdate.Enabled = $false
+    $btnRun.Enabled = $false
+    $btnRestart.Visible = $false
+    $pnlTasks.Controls.Clear()
+    $Script:Bars.Clear()
+    [void]$Script:Bars.Add($barOverall)
+    $tbDetails.Clear()
+    $Script:Tasks = @(New-TaskRow 'Update SetupTools' $RunBat (@{ Script = 'Update\update-setuptools.bat'; Arguments = @() }) 0)
+    $lblOverall.Text = 'Updating SetupTools...'
+    try { Invoke-Task $Script:Tasks[0] } finally {
+        $Script:Running = $false
+        $btnUpdate.Enabled = $true
+        $btnRun.Enabled = $true
+    }
+    $task = $Script:Tasks[0]
+    Show-TaskDetails $task
+    if ($task.Status -eq 'fail') { $lblOverall.Text = 'Update failed. See the output below.'; return }
+    if ($task.Output.ToString() -match 'Already up to date') { $lblOverall.Text = 'SetupTools is already up to date.'; return }
+    $lblOverall.Text = 'SetupTools updated.'
+    $answer = [System.Windows.Forms.MessageBox]::Show('SetupTools was updated. Reopen it now to use the new version?', 'SetupTools', 'YesNo', 'Question')
+    if ($answer -eq 'Yes') {
+        Start-Process powershell.exe -WindowStyle Hidden -ArgumentList "-NoProfile -ExecutionPolicy Bypass -WindowStyle Hidden -File `"$(Join-Path $Script:BasePath 'SetupTools-GUI.ps1')`""
+        $form.Close()
     }
 })
 
