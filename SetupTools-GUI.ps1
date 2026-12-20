@@ -65,6 +65,8 @@ $Tools = @(
        Hint = 'Sets Windows and apps to dark mode.' }
     @{ Key = 'noAutoUpdates';        Category = 'Windows Update';    Label = 'No automatic updates';        Admin = $true;  Default = $true;  Script = 'Windows Update\disable-auto-updates.bat'
        Hint = 'Windows stops updating and restarting on its own, skips driver updates and stays on the current version. Update manually now and then. Undo: Windows Update\enable-auto-updates.bat.' }
+    @{ Key = 'installUsb';           Category = 'Windows Install';   Label = 'Install USB: skip Microsoft account'; Admin = $false; Default = $false; Script = 'Windows Install\make-autounattend.bat'; Interactive = $true
+       Hint = 'Only for installing Windows from scratch, not for this PC. Adds autounattend.xml to a Windows install USB so setup skips "Let''s add your Microsoft account" and creates a local account. Leave the password blank. (Rufus can do the same: tick "Remove requirement for an online Microsoft account".)' }
     @{ Key = 'hardwareCheck';        Category = 'Hardware';          Label = 'Hardware health check';       Admin = $false; Default = $true;  Script = 'Hardware Check\check-hardware.bat'
        Hint = 'Read-only. Intel 13th/14th gen microcode, GPU PCIe width / driver / Resizable BAR, RAM speed and kits, SSD health / wear / firmware bugs / TRIM / free space, crashes and hardware errors in 30 days, power plan.' }
 )

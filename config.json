@@ -21,6 +21,7 @@
     "noClickToDo": true,
     "darkMode": true,
     "noAutoUpdates": true,
+    "installUsb": false,
     "hardwareCheck": true
   },
   "notes": {
