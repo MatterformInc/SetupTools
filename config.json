@@ -20,6 +20,7 @@
     "noWindowsClutter": true,
     "noClickToDo": true,
     "darkMode": true,
+    "showSafety": true,
     "noAutoUpdates": true,
     "installUsb": false,
     "hardwareCheck": true

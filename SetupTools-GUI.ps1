@@ -63,6 +63,8 @@ $Tools = @(
        Hint = 'Turns off Click to Do (Windows key + click AI actions on Copilot+ PCs) with the official policy, for all users. Harmless on PCs without it. Undo: Windows AI\enable-click-to-do.bat.' }
     @{ Key = 'darkMode';             Category = 'Desktop';           Label = 'Dark mode';                   Admin = $false; Default = $true;  Script = 'Desktop Preferences\enable-dark-mode.bat'
        Hint = 'Sets Windows and apps to dark mode.' }
+    @{ Key = 'showSafety';           Category = 'Windows Update';    Label = 'Show safety: no background interruptions'; Admin = $true; Default = $true; Script = 'Windows Update\show-safety.bat'
+       Hint = 'For public-facing installs: Store app auto-updates off, no update restart notices, active hours at the 18 h maximum, and Windows maintenance + Defender scans moved to the daily restart / maintenance time below (low CPU, never wakes the PC). Undo: Windows Update\undo-show-safety.bat.' }
     @{ Key = 'noAutoUpdates';        Category = 'Windows Update';    Label = 'No automatic updates';        Admin = $true;  Default = $true;  Script = 'Windows Update\disable-auto-updates.bat'
        Hint = 'Windows stops updating and restarting on its own, skips driver updates and stays on the current version. Update manually now and then. Undo: Windows Update\enable-auto-updates.bat.' }
     @{ ReadOnly = $true; Key = 'installUsb';           Category = 'Windows Install';   Label = 'Install USB: skip Microsoft account'; Admin = $false; Default = $false; Script = 'Windows Install\make-autounattend.bat'; Interactive = $true
@@ -295,7 +297,7 @@ function Show-TaskDetails($task) {
 }
 
 function New-TaskRow([string]$Name, [scriptblock]$Action, $Data, [int]$Index) {
-    $width = $pnlTasks.ClientSize.Width - 2
+    $width = $pnlTasks.ClientSize.Width - [System.Windows.Forms.SystemInformation]::VerticalScrollBarWidth - 2
     $panel = New-Object System.Windows.Forms.Panel
     $panel.Location = New-Object System.Drawing.Point(0, ($Index * 60))
     $panel.Size = New-Object System.Drawing.Size($width, 54)
@@ -306,7 +308,7 @@ function New-TaskRow([string]$Name, [scriptblock]$Action, $Data, [int]$Index) {
     $title = New-Label $Name $Fonts.Bold $Theme.Text 42 7 ($width - 200) 20
     $summary = New-Label 'Waiting' $Fonts.Small $Theme.Muted 42 29 ($width - 54) 18
     $panel.Controls.AddRange(@($icon, $title, $summary))
-    $bar = New-Bar $panel ($width - 150) 14 136 6
+    $bar = New-Bar $panel ($width - 132) 14 120 6
     [void]$Script:Bars.Add($bar)
     $pnlTasks.Controls.Add($panel)
 
@@ -476,6 +478,9 @@ function Start-Run {
     foreach ($tool in $selected) {
         if ($tool.Interactive) {
             [void]$plan.Add(@($tool.Label, $RunInteractive, $tool))
+        } elseif ($tool.Key -eq 'showSafety') {
+            $maintenanceTime = if ($restartTime) { $restartTime } else { '04:00' }
+            [void]$plan.Add(@("Show safety (maintenance at $maintenanceTime)", $RunBat, (@{ Script = $tool.Script; Arguments = @($maintenanceTime) })))
         } elseif ($tool.Key -eq 'restartSchedule') {
             [void]$plan.Add(@("Daily restart at $restartTime", $RunBat, (@{ Script = $tool.Script; Arguments = @($restartTime) })))
         } else {
@@ -704,7 +709,7 @@ $form.Controls.AddRange(@($lblHintTitle, $lblHint))
 
 # Options
 $form.Controls.Add((New-Label 'OPTIONS' $Fonts.Small $Theme.Muted $lx 562 $lw 18))
-$form.Controls.Add((New-Label 'Daily restart time (HH:MM)' $Fonts.Base $Theme.Text $lx 585 200 22))
+$form.Controls.Add((New-Label 'Restart / maintenance time (HH:MM)' $Fonts.Base $Theme.Text $lx 585 200 22))
 $tbRestartTime = New-TextBox ($lx + 200) 582 70 24
 $tbRestartTime.Text = if ($d -and $d.restartTime) { $d.restartTime } else { '04:00' }
 $form.Controls.Add($tbRestartTime)
@@ -723,8 +728,8 @@ $form.Controls.AddRange(@($btnRun, $btnSave, $btnConfig))
 # --- Right column: overall progress, task list, output ---
 [int]$rx = 496
 [int]$rw = 480
-$form.Controls.Add((New-Label 'Tasks' $Fonts.Heading $Theme.Text $rx 18 $rw 26))
-$btnRestart = New-Button 'Restart now' ($rx + $rw - 130) 10 130 $true
+$form.Controls.Add((New-Label 'Tasks' $Fonts.Heading $Theme.Text $rx 18 ($rw - 140) 26))
+$btnRestart = New-Button 'Restart now' ($rx + $rw - 130) 12 130 $true
 $btnRestart.Visible = $false
 $form.Controls.Add($btnRestart)
 $btnRestart.BringToFront()

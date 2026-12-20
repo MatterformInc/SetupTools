@@ -122,6 +122,8 @@ For the Microsoft account screen during a fresh install, see **Windows Install**
 ### Windows Update
 - **disable-auto-updates.bat** — Stops Windows Update from downloading, installing and restarting on its own, skips driver updates (keeps your GPU driver), and pins the current Windows version so no feature upgrade arrives. Uses the official Windows Update policies (Pro / Enterprise / Education; Home ignores some). Update manually now and then. *Run as Administrator.* On by default in the GUI.
 - **enable-auto-updates.bat** — Undo: back to normal automatic updates.
+- **show-safety.bat** `[HH:MM]` — For public-facing installs (LED walls): Microsoft Store app auto-updates off, no update restart notifications, active hours at the 18-hour maximum, Windows automatic maintenance and Defender scheduled scans moved to one maintenance time (the GUI uses the daily restart time; default 04:00) at low CPU, and no wake timers. *Run as Administrator.* On by default in the GUI.
+- **undo-show-safety.bat** — Undo.
 - **README.txt** — Explains Active hours, Pause updates, and restart options (no full control via script on all editions).
 - **open-update-settings.bat** — Opens **Settings > Windows Update**.
 
