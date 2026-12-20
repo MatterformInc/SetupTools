@@ -65,7 +65,7 @@ For the Microsoft account screen during a fresh install, see **Windows Install**
 - **enable-backup-prompts.bat** — Undo.
 
 ### Auto Login
-- **enable-auto-login.bat** — Windows logs in automatically after reboot. Checks the password first (3 tries), then saves it **encrypted** (LSA secret) with Microsoft Sysinternals Autologon, never in plain text, and removes any plain-text copy left by older versions (re-run it on PCs set up before). Autologon is downloaded from Microsoft and its signature checked; on an offline PC put `Autologon64.exe` (from https://download.sysinternals.com/files/AutoLogon.zip) in the Auto Login folder. Also turns off the Windows 11 "Windows Hello only" setting that blocks auto-login and reports failure to the GUI. Administrators can still recover the password, so use a dedicated account. *Run as Administrator.*
+- **enable-auto-login.bat** — Windows logs in automatically after reboot. Accounts with no password are detected and not asked for one. Otherwise it checks the password (3 tries) and saves it **encrypted** as an LSA secret (the same storage Sysinternals Autologon uses), never in plain text, and removes any plain-text copy left by older versions (re-run it on PCs set up before). Also turns off the Windows 11 "Windows Hello only" setting that blocks auto-login and reports failure to the GUI. Administrators can still recover the password, so use a dedicated account. *Run as Administrator.*
 - **disable-auto-login.bat** — Turns auto-login off and deletes the saved password (encrypted and any plain-text copy).
 
 ### Auto Do Not Disturb

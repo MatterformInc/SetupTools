@@ -44,6 +44,22 @@ public static class Lsa {
             return s;
         } finally { Marshal.FreeHGlobal(mem); LsaClose(h); }
     }
+    // Creates or replaces the secret (stored encrypted by Windows).
+    public static void Set(string name, string value) {
+        IntPtr h = Open(POLICY_CREATE_SECRET), mem, valMem;
+        var key = Str(name, out mem);
+        var val = Str(value, out valMem);
+        IntPtr p = Marshal.AllocHGlobal(Marshal.SizeOf(val));
+        try {
+            Marshal.StructureToPtr(val, p, false);
+            uint st = LsaStorePrivateData(h, ref key, p);
+            if (st != 0) throw new System.ComponentModel.Win32Exception(LsaNtStatusToWinError(st));
+        } finally {
+            // Wipe the plain-text copy before freeing it.
+            Marshal.Copy(new byte[value.Length * 2], 0, valMem, value.Length * 2);
+            Marshal.FreeHGlobal(p); Marshal.FreeHGlobal(valMem); Marshal.FreeHGlobal(mem); LsaClose(h);
+        }
+    }
     // Deletes the secret. Returns false if it did not exist.
     public static bool Clear(string name) {
         IntPtr h = Open(POLICY_CREATE_SECRET), mem;
@@ -61,4 +77,5 @@ public static class Lsa {
 }
 
 function Get-LsaSecret([string]$Name)   { [SetupTools.Lsa]::Get($Name) }
+function Set-LsaSecret([string]$Name, [string]$Value) { [SetupTools.Lsa]::Set($Name, $Value) }
 function Clear-LsaSecret([string]$Name) { [SetupTools.Lsa]::Clear($Name) }

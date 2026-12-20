@@ -93,7 +93,7 @@ function Save-Config {
     $o = [ordered]@{
         defaults = $defaults
         notes = [ordered]@{
-            autoLogin = 'Requires Administrator. Prompts for credentials. Saves the password encrypted with Microsoft Sysinternals Autologon (downloaded from Microsoft if needed), never in plain text.'
+            autoLogin = 'Requires Administrator. Prompts for credentials. Skips the password if the account has none; otherwise saves it encrypted (LSA secret), never in plain text.'
             restartTime = '24-hour format, e.g. 04:00 or 22:30'
             defenderExclusionPaths = 'One path per line; saved in config and applied when Defender Exclusions is run.'
         }

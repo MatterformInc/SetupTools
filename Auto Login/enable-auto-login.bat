@@ -22,9 +22,9 @@ echo ============================================
 echo    Windows Auto-Login Setup
 echo ============================================
 echo.
-echo Your password is saved encrypted with Microsoft
-echo Sysinternals Autologon ^(not in plain text^).
-echo Administrators on this PC can still recover it,
+echo Your password is saved encrypted ^(LSA secret^),
+echo not in plain text. Administrators on this PC
+echo can still recover it,
 echo so use only on a trusted machine.
 echo.
 echo Password is entered in the next step so special
@@ -74,13 +74,12 @@ set "WL_USERNAME=%USERNAME%"
 set "WL_DOMAIN=%DOMAIN%"
 
 echo.
-echo Enter your Windows password when prompted...
+echo If asked, enter your Windows password...
 echo.
-:: Checks the password, then runs Autologon. Exit 0 = ok, 2 = password rejected, 3 = setup failed, 4 = Autologon not available.
+:: Checks the password, then saves it encrypted. Exit 0 = ok, 2 = password rejected, 3 = setup failed.
 powershell -NoProfile -ExecutionPolicy Bypass -File "%~dp0set-auto-login.ps1"
 set "RC=%errorlevel%"
 if "%RC%"=="2" goto :done
-if "%RC%"=="4" goto :done
 if not "%RC%"=="0" goto :reg_fail
 
 echo.
