@@ -6,8 +6,10 @@
   Output lines start with OK / INFO / WARN / FAIL. Exit code: 0 = no FAIL, 1 = at least one FAIL.
 #>
 $Script:Counts = @{ OK = 0; INFO = 0; WARN = 0; FAIL = 0 }
+$Script:Items = New-Object System.Collections.ArrayList
 function Report([string]$Level, [string]$Area, [string]$Message) {
     $Script:Counts[$Level]++
+    [void]$Script:Items.Add([ordered]@{ level = $Level; area = $Area; message = $Message })
     $color = @{ OK = 'Green'; INFO = 'Gray'; WARN = 'Yellow'; FAIL = 'Red' }[$Level]
     Write-Host ('{0,-5} {1,-8} {2}' -f $Level, $Area, $Message) -ForegroundColor $color
 }
@@ -222,6 +224,13 @@ Try-Check 'Power' {
 
 Write-Host ''
 $c = $Script:Counts
+# Machine-readable copy for the Motive Agent (read-only on its side).
+try {
+    $jsonPath = Join-Path $env:ProgramData 'SetupTools\hardware-check.json'
+    New-Item -ItemType Directory -Path (Split-Path $jsonPath) -Force | Out-Null
+    [ordered]@{ schema = 1; checkedAt = (Get-Date).ToString('o'); counts = [ordered]@{ ok = $c.OK; info = $c.INFO; warn = $c.WARN; fail = $c.FAIL }; items = $Script:Items } |
+        ConvertTo-Json -Depth 4 | Set-Content -Path $jsonPath -Encoding UTF8
+} catch { }
 Write-Host "Hardware check: $($c.OK) OK, $($c.WARN) warning(s), $($c.FAIL) problem(s)."
 if ($c.FAIL -gt 0) { exit 1 }
 exit 0

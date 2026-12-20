@@ -22,6 +22,8 @@
     "darkMode": true,
     "showSafety": true,
     "noAutoUpdates": true,
+    "updateWindow": false,
+    "updateDay": "Every day",
     "installUsb": false,
     "hardwareCheck": true
   },

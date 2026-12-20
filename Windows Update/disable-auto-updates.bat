@@ -20,6 +20,13 @@ echo Turning off automatic Windows Updates...
 :: --- Automatic Updates: disabled, and never auto-restart while someone is logged on ---
 reg add "%WU%\AU" /v NoAutoUpdate /t REG_DWORD /d 1 /f >nul
 reg add "%WU%\AU" /v NoAutoRebootWithLoggedOnUsers /t REG_DWORD /d 1 /f >nul
+:: Clear any scheduled update window (scheduled-updates.bat) so manual-only is unambiguous
+reg delete "%WU%\AU" /v AUOptions /f >nul 2>&1
+reg delete "%WU%\AU" /v ScheduledInstallDay /f >nul 2>&1
+reg delete "%WU%\AU" /v ScheduledInstallTime /f >nul 2>&1
+reg delete "%WU%\AU" /v ScheduledInstallEveryWeek /f >nul 2>&1
+reg delete "%WU%\AU" /v AlwaysAutoRebootAtScheduledTime /f >nul 2>&1
+reg delete "%WU%\AU" /v AlwaysAutoRebootAtScheduledTimeMinutes /f >nul 2>&1
 
 :: --- No drivers from Windows Update ---
 reg add "%WU%" /v ExcludeWUDriversInQualityUpdate /t REG_DWORD /d 1 /f >nul

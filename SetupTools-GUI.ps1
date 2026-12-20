@@ -64,9 +64,11 @@ $Tools = @(
     @{ Key = 'darkMode';             Category = 'Desktop';           Label = 'Dark mode';                   Admin = $false; Default = $true;  Script = 'Desktop Preferences\enable-dark-mode.bat'
        Hint = 'Sets Windows and apps to dark mode.' }
     @{ Key = 'showSafety';           Category = 'Windows Update';    Label = 'Show safety: no background interruptions'; Admin = $true; Default = $true; Script = 'Windows Update\show-safety.bat'
-       Hint = 'For public-facing installs: Store app auto-updates off, no update restart notices, active hours at the 18 h maximum, and Windows maintenance + Defender scans moved to the daily restart / maintenance time below (low CPU, never wakes the PC). Undo: Windows Update\undo-show-safety.bat.' }
+       Hint = 'For public-facing installs: Store app auto-updates off, no update restart notices, active hours at the 18 h maximum, and Windows maintenance + Defender scans moved to the daily restart / update time below (low CPU, never wakes the PC). Undo: Windows Update\undo-show-safety.bat.' }
     @{ Key = 'noAutoUpdates';        Category = 'Windows Update';    Label = 'No automatic updates';        Admin = $true;  Default = $true;  Script = 'Windows Update\disable-auto-updates.bat'
        Hint = 'Windows stops updating and restarting on its own, skips driver updates and stays on the current version. Update manually now and then. Undo: Windows Update\enable-auto-updates.bat.' }
+    @{ Key = 'updateWindow';         Category = 'Windows Update';    Label = 'Scheduled update window';     Admin = $true;  Default = $false; Script = 'Windows Update\scheduled-updates.bat'
+       Hint = 'Instead of "No automatic updates": updates download in the background but install and restart ONLY at the restart / update time, on the update day set below. Still no driver updates or Windows version upgrades. Pick one of the two.' }
     @{ ReadOnly = $true; Key = 'installUsb';           Category = 'Windows Install';   Label = 'Install USB: skip Microsoft account'; Admin = $false; Default = $false; Script = 'Windows Install\make-autounattend.bat'; Interactive = $true
        Hint = 'Only for installing Windows from scratch, not for this PC. Adds autounattend.xml to a Windows install USB so setup skips "Let''s add your Microsoft account" and creates a local account. Leave the password blank. (Rufus can do the same: tick "Remove requirement for an online Microsoft account".)' }
     @{ ReadOnly = $true; Key = 'hardwareCheck';        Category = 'Hardware';          Label = 'Hardware health check';       Admin = $false; Default = $true;  Script = 'Hardware Check\check-hardware.bat'
@@ -85,6 +87,7 @@ function Save-Config {
     foreach ($tool in $Tools) {
         $defaults[$tool.Key] = $Script:Nodes[$tool.Key].Checked
         if ($tool.Key -eq 'restartSchedule') { $defaults['restartTime'] = $tbRestartTime.Text.Trim() }
+        if ($tool.Key -eq 'updateWindow') { $defaults['updateDay'] = [string]$cbUpdateDay.SelectedItem }
         if ($tool.Key -eq 'defenderExclusions') { $defaults['defenderExclusionPaths'] = @(Get-DefenderPaths) }
     }
     $o = [ordered]@{
@@ -460,6 +463,41 @@ $RunExplorerRestart = {
     0
 }
 
+# Status file for the Motive Agent (read-only on its side): what SetupTools applied on this PC and how it went.
+# Merged across runs, so each step keeps its latest result. No passwords or other secrets are written.
+$Script:StatePath = Join-Path $env:ProgramData 'SetupTools\state.json'
+function Write-SetupToolsState {
+    try {
+        $state = $null
+        if (Test-Path $Script:StatePath) { try { $state = Get-Content $Script:StatePath -Raw | ConvertFrom-Json } catch { } }
+        $steps = [ordered]@{}
+        if ($state -and $state.steps) { foreach ($p in $state.steps.PSObject.Properties) { $steps[$p.Name] = $p.Value } }
+        $now = (Get-Date).ToString('o')
+        foreach ($t in $Script:Tasks) {
+            $key = if ($t.Data -is [hashtable] -and $t.Data.Key) { $t.Data.Key } else { $null }
+            if (-not $key -or $t.Status -eq 'pending') { continue }
+            $steps[$key] = [ordered]@{ label = $t.Name; status = $t.Status; summary = $t.Summary.Text; at = $now }
+        }
+        $updateMode = $null
+        foreach ($k in 'noAutoUpdates', 'updateWindow') {
+            if ($steps[$k] -and $steps[$k].status -ne 'fail' -and (-not $updateMode -or $steps[$k].at -gt $steps[$updateMode].at)) { $updateMode = $k }
+        }
+        $commit = $null
+        if (Test-Path (Join-Path $Script:BasePath '.git')) { $commit = (& git -C $Script:BasePath rev-parse --short HEAD 2>$null) }
+        $out = [ordered]@{
+            schema = 1
+            updatedAt = $now
+            setupToolsCommit = $commit
+            maintenanceTime = $tbRestartTime.Text.Trim()
+            updateMode = switch ($updateMode) { 'noAutoUpdates' { 'manual' } 'updateWindow' { 'scheduled' } default { $null } }
+            updateDay = [string]$cbUpdateDay.SelectedItem
+            steps = $steps
+        }
+        New-Item -ItemType Directory -Path (Split-Path $Script:StatePath) -Force | Out-Null
+        $out | ConvertTo-Json -Depth 5 | Set-Content -Path $Script:StatePath -Encoding UTF8
+    } catch { }
+}
+
 function Start-Run {
     $selected = @($Tools | Where-Object { $Script:Nodes[$_.Key].Checked })
     if ($selected.Count -eq 0) {
@@ -467,6 +505,10 @@ function Start-Run {
         return
     }
     $restartTime = $tbRestartTime.Text.Trim()
+    if (($selected.Key -contains 'noAutoUpdates') -and ($selected.Key -contains 'updateWindow')) {
+        $lblOverall.Text = 'Pick one: "No automatic updates" or "Scheduled update window".'
+        return
+    }
     if (($selected.Key -contains 'restartSchedule') -and -not $restartTime) {
         $lblOverall.Text = 'Set a daily restart time (HH:MM) under Options.'
         $tbRestartTime.Focus()
@@ -478,11 +520,15 @@ function Start-Run {
     foreach ($tool in $selected) {
         if ($tool.Interactive) {
             [void]$plan.Add(@($tool.Label, $RunInteractive, $tool))
+        } elseif ($tool.Key -eq 'updateWindow') {
+            $windowTime = if ($restartTime) { $restartTime } else { '04:00' }
+            $windowDay = [string]$cbUpdateDay.SelectedItem
+            [void]$plan.Add(@("Update window: $windowDay at $windowTime", $RunBat, (@{ Key = $tool.Key; Script = $tool.Script; Arguments = @($windowTime, "`"$windowDay`"") })))
         } elseif ($tool.Key -eq 'showSafety') {
             $maintenanceTime = if ($restartTime) { $restartTime } else { '04:00' }
-            [void]$plan.Add(@("Show safety (maintenance at $maintenanceTime)", $RunBat, (@{ Script = $tool.Script; Arguments = @($maintenanceTime) })))
+            [void]$plan.Add(@("Show safety (maintenance at $maintenanceTime)", $RunBat, (@{ Key = $tool.Key; Script = $tool.Script; Arguments = @($maintenanceTime) })))
         } elseif ($tool.Key -eq 'restartSchedule') {
-            [void]$plan.Add(@("Daily restart at $restartTime", $RunBat, (@{ Script = $tool.Script; Arguments = @($restartTime) })))
+            [void]$plan.Add(@("Daily restart at $restartTime", $RunBat, (@{ Key = $tool.Key; Script = $tool.Script; Arguments = @($restartTime) })))
         } else {
             [void]$plan.Add(@($tool.Label, $RunBat, $tool))
         }
@@ -541,6 +587,7 @@ function Start-Run {
     Set-BarValue $barOverall 100 $overallColor
     $firstProblem = $Script:Tasks | Where-Object { $_.Status -ne 'ok' } | Select-Object -First 1
     if ($firstProblem) { Show-TaskDetails $firstProblem }
+    Write-SetupToolsState
 }
 
 # ---------------------------------------------------------------------------
@@ -709,10 +756,24 @@ $form.Controls.AddRange(@($lblHintTitle, $lblHint))
 
 # Options
 $form.Controls.Add((New-Label 'OPTIONS' $Fonts.Small $Theme.Muted $lx 562 $lw 18))
-$form.Controls.Add((New-Label 'Restart / maintenance time (HH:MM)' $Fonts.Base $Theme.Text $lx 585 200 22))
-$tbRestartTime = New-TextBox ($lx + 200) 582 70 24
+$form.Controls.Add((New-Label 'Restart / update time' $Fonts.Base $Theme.Text $lx 585 170 22))
+$tbRestartTime = New-TextBox ($lx + 175) 582 64 24
 $tbRestartTime.Text = if ($d -and $d.restartTime) { $d.restartTime } else { '04:00' }
 $form.Controls.Add($tbRestartTime)
+$cbUpdateDay = New-Object System.Windows.Forms.ComboBox
+$cbUpdateDay.DropDownStyle = 'DropDownList'
+$cbUpdateDay.FlatStyle = 'Flat'
+$cbUpdateDay.BackColor = $Theme.Surface
+$cbUpdateDay.ForeColor = $Theme.Text
+$cbUpdateDay.Font = $Fonts.Base
+$cbUpdateDay.Location = New-Object System.Drawing.Point(($lx + 250), 582)
+$cbUpdateDay.Size = New-Object System.Drawing.Size(150, 24)
+[void]$cbUpdateDay.Items.AddRange(@('Every day', 'Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'))
+$savedDay = if ($d -and $d.updateDay) { [string]$d.updateDay } else { 'Every day' }
+$cbUpdateDay.SelectedItem = $savedDay
+if ($cbUpdateDay.SelectedIndex -lt 0) { $cbUpdateDay.SelectedIndex = 0 }
+$cbUpdateDay.Add_HandleCreated({ try { [void][SetupTools.Native]::AllowDarkModeForWindow($cbUpdateDay.Handle, $true) } catch { }; [void][SetupTools.Native]::SetWindowTheme($cbUpdateDay.Handle, 'DarkMode_CFD', $null) })
+$form.Controls.Add($cbUpdateDay)
 
 $form.Controls.Add((New-Label 'Extra Defender exclusion paths, one per line' $Fonts.Base $Theme.Text $lx 614 $lw 20))
 $tbDefenderPaths = New-TextBox $lx 636 $lw 40 $true
