@@ -58,7 +58,7 @@ $Tools = @(
     @{ Key = 'taskbarMainOnly';      Category = 'Desktop';           Label = 'Taskbar on main display only'; Admin = $false; Default = $true; Script = 'Desktop Preferences\disable-taskbar-all-displays.bat'; RestartsExplorer = $true
        Hint = 'Turns off "Show my taskbar on all displays".' }
     @{ Key = 'noWindowsClutter';     Category = 'Desktop';           Label = 'Remove widgets, search AI and tips'; Admin = $true; Default = $true; Script = 'Windows Clutter\disable-windows-clutter.bat'; RestartsExplorer = $true
-       Hint = 'For every user: no Widgets (bottom-left news/weather popup), no AI search highlights or web/Bing/cloud search results, taskbar search box hidden (Windows key + type still searches), Copilot off, no lock-screen tips or suggestions. Undo: Windows Clutter\enable-windows-clutter.bat.' }
+       Hint = 'For every user: no Widgets (bottom-left news/weather popup), no AI search highlights or web/Bing/cloud search results (search box kept), Copilot off, no lock-screen tips or suggestions. Undo: Windows Clutter\enable-windows-clutter.bat.' }
     @{ Key = 'noClickToDo';          Category = 'Desktop';           Label = 'Disable Click to Do';         Admin = $true;  Default = $true;  Script = 'Windows AI\disable-click-to-do.bat'
        Hint = 'Turns off Click to Do (Windows key + click AI actions on Copilot+ PCs) with the official policy, for all users. Harmless on PCs without it. Undo: Windows AI\enable-click-to-do.bat.' }
     @{ Key = 'darkMode';             Category = 'Desktop';           Label = 'Dark mode';                   Admin = $false; Default = $true;  Script = 'Desktop Preferences\enable-dark-mode.bat'

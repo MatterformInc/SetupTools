@@ -93,8 +93,8 @@ For the Microsoft account screen during a fresh install, see **Windows Install**
 
 ### Windows Clutter
 - **disable-windows-clutter.bat** — For every user (existing profiles + the default profile new users copy):
-  - **Widgets** off: the bottom-left taskbar weather/news icon and its hover popup (official "Allow widgets" policy)
-  - **Search:** no AI "search highlights", no web/Bing or cloud results (official policies); taskbar search box hidden (press Windows and type to search apps and files as usual)
+  - **Widgets** off: the bottom-left taskbar weather/news icon and its hover popup (official "Allow widgets" policy; where a PC locks that policy, the Windows Web Experience Pack behind Widgets is uninstalled instead — the undo script opens its Store page)
+  - **Search:** no AI "search highlights", no web/Bing or cloud results (official policies); taskbar search box kept
   - **Copilot** off (policy)
   - **Hints:** no lock-screen "fun facts, tips and tricks", tips and suggestions, suggested content in Settings, or "Learn about this picture" desktop icon
   *Run as Administrator.* On by default in the GUI.

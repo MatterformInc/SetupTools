@@ -85,7 +85,8 @@ Try-Check 'GPU' {
         if ($vc.DriverDate) {
             $days = [int]((Get-Date) - $vc.DriverDate).TotalDays
             $msg = "$($vc.Name) driver $($vc.DriverVersion) from $($vc.DriverDate.ToString('yyyy-MM-dd'))"
-            if ($days -gt 365) { Report WARN 'GPU' "$msg is over a year old. Update to a current stable driver (NVIDIA: Studio) and test before deploying." }
+            $where = if ($vc.Name -match '(?i)nvidia') { 'the NVIDIA Studio driver' } elseif ($vc.Name -match '(?i)intel') { 'the latest Intel Arc / graphics driver from intel.com (or the laptop maker)' } else { 'the latest AMD Adrenalin driver' }
+            if ($days -gt 365) { Report WARN 'GPU' "$msg is over a year old. Update to $where and test before deploying." }
             else { Report OK 'GPU' "$msg." }
         }
         if ($vc.Name -match '(?i)RTX\s*(4090|5090|4080|5080)') {

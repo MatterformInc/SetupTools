@@ -3,8 +3,7 @@
 .SYNOPSIS
   Removes Windows clutter for every user (or restores it with -Undo). Used by disable-windows-clutter.bat.
     - Widgets: the bottom-left taskbar weather/news icon and its hover popup (policy "Allow widgets" off)
-    - Search: no AI "search highlights", no web/Bing or cloud results, taskbar search box hidden
-              (press Windows and type to search apps and files as usual)
+    - Search: no AI "search highlights", no web/Bing or cloud results; taskbar search box kept
     - Copilot: turned off (policy)
     - Hints: no lock-screen "fun facts, tips and tricks", tips and suggestions, suggested content in
              Settings, or "Learn about this picture" desktop icon
@@ -40,7 +39,7 @@ $cdm = 'Software\Microsoft\Windows\CurrentVersion\ContentDeliveryManager'
 $perUser = @(
     ,@('Software\Policies\Microsoft\Windows\Explorer',                 'DisableSearchBoxSuggestions',      1, $null)
     ,@('Software\Policies\Microsoft\Windows\WindowsCopilot',           'TurnOffWindowsCopilot',            1, $null)
-    ,@('Software\Microsoft\Windows\CurrentVersion\Search',             'SearchboxTaskbarMode',             0, $null)
+    ,@('Software\Microsoft\Windows\CurrentVersion\Search',             'SearchboxTaskbarMode',             2, $null)
     ,@('Software\Microsoft\Windows\CurrentVersion\SearchSettings',     'IsDynamicSearchBoxEnabled',        0, $null)
     ,@($cdm,                                                           'RotatingLockScreenOverlayEnabled', 0, 1)
     ,@($cdm,                                                           'SubscribedContent-338387Enabled',  0, 1)
@@ -92,20 +91,31 @@ foreach ($r in $results) {
     else { Write-Host "  FAILED  User: $($r.Name) ($($r.Error))"; $failures++ }
 }
 
-# Widgets taskbar button per user (the fallback when the policy is locked; on undo, remove what we set).
-# Newer Windows can block this value for anything but the Settings app, so it never fails the step.
-if ($widgetsPolicyLocked -or $Undo) {
-    $adv = 'Software\Microsoft\Windows\CurrentVersion\Explorer\Advanced'
-    $results = Invoke-ForEachUserHive {
-        param($Root, $Name)
-        if ($Undo) { Remove-Value "Registry::$Root\$adv" 'TaskbarDa' } else { Set-Value "Registry::$Root\$adv" 'TaskbarDa' 0 }
-    }
-    if (-not $Undo) {
-        if (@($results | Where-Object { -not $_.Ok }).Count -eq 0) {
-            Write-Host '  OK      Widgets button hidden for all users'
-        } else {
-            Write-Host '  WARN    Windows blocked hiding the Widgets button. Turn it off by hand: Settings > Personalization > Taskbar > Widgets.'
+# Widgets fallback when the policy key is locked: the taskbar button setting is usually locked too on
+# those PCs, so remove the Windows Web Experience Pack (the app behind Widgets) for all users instead.
+# It can be reinstalled from the Microsoft Store (the undo script opens its page).
+$webExperience = 'MicrosoftWindows.Client.WebExperience'
+if ($widgetsPolicyLocked) {
+    try {
+        foreach ($p in @(Get-AppxPackage -AllUsers -Name $webExperience -ErrorAction Stop)) {
+            Remove-AppxPackage -Package $p.PackageFullName -AllUsers -ErrorAction Stop
         }
+        Get-AppxProvisionedPackage -Online -ErrorAction SilentlyContinue | Where-Object { $_.DisplayName -eq $webExperience } |
+            ForEach-Object { Remove-AppxProvisionedPackage -Online -PackageName $_.PackageName -ErrorAction SilentlyContinue | Out-Null }
+        if (@(Get-AppxPackage -AllUsers -Name $webExperience -ErrorAction SilentlyContinue).Count -eq 0) {
+            Write-Host '  OK      Widgets removed (Windows Web Experience Pack uninstalled for all users)'
+        } else { throw 'still installed' }
+    } catch {
+        Write-Host "  WARN    Could not remove Widgets ($($_.Exception.Message)). Turn it off by hand: Settings > Personalization > Taskbar > Widgets."
+    }
+}
+if ($Undo) {
+    # Clean up the per-user button value older versions set, and offer Widgets back if it was removed.
+    $adv = 'Software\Microsoft\Windows\CurrentVersion\Explorer\Advanced'
+    [void](Invoke-ForEachUserHive { param($Root, $Name) Remove-Value "Registry::$Root\$adv" 'TaskbarDa' })
+    if (@(Get-AppxPackage -AllUsers -Name $webExperience -ErrorAction SilentlyContinue).Count -eq 0) {
+        Write-Host '  INFO    Widgets app is not installed. Opening its Microsoft Store page so you can reinstall it.'
+        Start-Process 'ms-windows-store://pdp/?ProductId=9MSSGKG348SP'
     }
 }
 
